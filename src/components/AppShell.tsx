@@ -3,14 +3,18 @@ import {
   ArrowLeftRight,
   Columns2,
   Home,
+  Minus,
+  Plus,
   Search,
   Settings,
+  Sun,
   Timer,
   X,
 } from 'lucide-react';
 import { useApp, useBackHandler } from '../state/AppContext';
 import { TOOL_MAP, TOOLS } from '../state/toolRegistry';
 import { ToolId } from '../types/app';
+import { UI_SCALE_MAX, UI_SCALE_MIN } from '../services/displayMode';
 import { HomeGrid } from './HomeGrid';
 import { SettingsView } from './SettingsView';
 import { PinnedDock } from './PinnedDock';
@@ -31,6 +35,9 @@ export const AppShell: React.FC = () => {
     swapSplitPanes,
     goBack,
     settings,
+    increaseUiScale,
+    decreaseUiScale,
+    toggleKeepScreenAwake,
     runningTimersCount,
     toast,
     dismissToast,
@@ -87,6 +94,9 @@ export const AppShell: React.FC = () => {
       openTool('settings');
     }
   };
+
+  const canIncreaseScale = settings.toolScale < UI_SCALE_MAX;
+  const canDecreaseScale = settings.toolScale > UI_SCALE_MIN;
 
   const renderMainArea = () => {
     if (activeTool === 'home') return <HomeGrid />;
@@ -193,85 +203,13 @@ export const AppShell: React.FC = () => {
         data-layout="landscape"
         className="h-full w-full cyber-bg flex flex-row overflow-hidden relative"
       >
-        {/* Left Compact Landscape Icon Rail (Home, Search, Split, Timers, Settings — icons only, no bars) */}
-        <aside
-          aria-label="Landscape navigation rail"
-          className="shrink-0 w-[46px] h-full bg-surface/95 backdrop-blur-md border-r border-border flex flex-col items-center py-1.5 gap-1.5 z-30"
-        >
-          <button
-            onClick={() => {
-              setLandscapeSearchOpen(false);
-              openTool('home');
-            }}
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition shrink-0 ${
-              activeTool === 'home' ? 'neon-pill-active' : 'neon-pill hover:border-primary'
-            }`}
-            title="Home Grid"
-            aria-label="Home Grid"
-          >
-            <Home className="w-4 h-4" />
-          </button>
+        {/* Left Side Collapsible Pinned Tools Bar */}
+        <PinnedDock landscapeMode />
 
-          <button
-            onClick={() => setLandscapeSearchOpen((prev) => !prev)}
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition relative shrink-0 ${
-              landscapeSearchOpen ? 'neon-pill-active' : 'neon-pill hover:border-primary'
-            }`}
-            title="Search tools"
-            aria-label="Search tools"
-          >
-            <Search className="w-4 h-4" />
-            {homeSearchQuery.trim().length > 0 && !landscapeSearchOpen && (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary shadow-neon-sm" />
-            )}
-          </button>
+        {/* Center Main Content Area */}
+        <main className="flex-1 min-h-0 min-w-0 overflow-hidden">{renderMainArea()}</main>
 
-          <button
-            onClick={() => {
-              setLandscapeSearchOpen(false);
-              toggleSplit();
-            }}
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition shrink-0 ${
-              splitEnabled ? 'neon-pill-active' : 'neon-pill hover:border-secondary'
-            }`}
-            title="Toggle Left/Right Split-Screen"
-            aria-label="Toggle Split-Screen"
-          >
-            <Columns2 className="w-4 h-4" />
-          </button>
-
-          {runningTimersCount > 0 && (
-            <button
-              onClick={() => {
-                setLandscapeSearchOpen(false);
-                openTool('timers');
-              }}
-              className="w-9 h-9 rounded-lg bg-primary/20 border border-primary text-[10px] font-mono text-primary flex flex-col items-center justify-center animate-pulse relative shrink-0"
-              title="Running timers"
-            >
-              <Timer className="w-3.5 h-3.5" />
-              <span className="leading-none font-bold">{runningTimersCount}</span>
-            </button>
-          )}
-
-          <div className="flex-1" />
-
-          <button
-            onClick={() => {
-              setLandscapeSearchOpen(false);
-              handleSettingsToggle();
-            }}
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition shrink-0 ${
-              activeTool === 'settings' ? 'neon-pill-active' : 'neon-pill hover:border-primary'
-            }`}
-            title="Settings"
-            aria-label="Settings"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-        </aside>
-
-        {/* Landscape Floating Quick-Search Popover */}
+        {/* Landscape Floating Quick-Search Popover (anchored beside Right Side Bar) */}
         {landscapeSearchOpen && (
           <>
             <div
@@ -282,7 +220,7 @@ export const AppShell: React.FC = () => {
             <div
               role="dialog"
               aria-label="Quick tool search"
-              className="fixed left-[52px] top-2 z-50 w-72 max-w-[calc(100vw-68px)] neon-card neon-card-active rounded-xl p-2 bg-surface/95 backdrop-blur-lg flex flex-col gap-1.5"
+              className="fixed right-[52px] top-2 z-50 w-72 max-w-[calc(100vw-68px)] neon-card neon-card-active rounded-xl p-2 bg-surface/95 backdrop-blur-lg flex flex-col gap-1.5"
             >
               <div className="relative flex items-center gap-1">
                 <Search className="w-3.5 h-3.5 text-primary absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -363,11 +301,132 @@ export const AppShell: React.FC = () => {
           </>
         )}
 
-        {/* Center Main Content Area */}
-        <main className="flex-1 min-h-0 min-w-0 overflow-hidden">{renderMainArea()}</main>
+        {/* Right Side Compact Landscape Icon Rail (Home, Search, Split, Timers, Keep Awake, +/- UI Scale, Settings) */}
+        <aside
+          aria-label="Landscape navigation rail"
+          data-rail-side="right"
+          className="shrink-0 w-[46px] h-full bg-surface/95 backdrop-blur-md border-l border-border flex flex-col items-center py-1.5 gap-1 overflow-y-auto z-30"
+        >
+          <button
+            onClick={() => {
+              setLandscapeSearchOpen(false);
+              openTool('home');
+            }}
+            className={`w-[34px] h-[34px] rounded-lg border flex items-center justify-center transition shrink-0 ${
+              activeTool === 'home' ? 'neon-pill-active' : 'neon-pill hover:border-primary'
+            }`}
+            title="Home Grid"
+            aria-label="Home Grid"
+          >
+            <Home className="w-[16px] h-[16px]" />
+          </button>
 
-        {/* Right Side Collapsible Pinned Tools Bar */}
-        <PinnedDock landscapeMode />
+          <button
+            onClick={() => setLandscapeSearchOpen((prev) => !prev)}
+            className={`w-[34px] h-[34px] rounded-lg border flex items-center justify-center transition relative shrink-0 ${
+              landscapeSearchOpen ? 'neon-pill-active' : 'neon-pill hover:border-primary'
+            }`}
+            title="Search tools"
+            aria-label="Search tools"
+          >
+            <Search className="w-[16px] h-[16px]" />
+            {homeSearchQuery.trim().length > 0 && !landscapeSearchOpen && (
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary shadow-neon-sm" />
+            )}
+          </button>
+
+          <button
+            onClick={() => {
+              setLandscapeSearchOpen(false);
+              toggleSplit();
+            }}
+            className={`w-[34px] h-[34px] rounded-lg border flex items-center justify-center transition shrink-0 ${
+              splitEnabled ? 'neon-pill-active' : 'neon-pill hover:border-secondary'
+            }`}
+            title="Toggle Left/Right Split-Screen"
+            aria-label="Toggle Split-Screen"
+          >
+            <Columns2 className="w-[16px] h-[16px]" />
+          </button>
+
+          {runningTimersCount > 0 && (
+            <button
+              onClick={() => {
+                setLandscapeSearchOpen(false);
+                openTool('timers');
+              }}
+              className="w-[34px] h-[34px] rounded-lg bg-primary/20 border border-primary font-mono text-primary flex flex-col items-center justify-center animate-pulse relative shrink-0"
+              style={{ fontSize: '9px' }}
+              title="Running timers"
+            >
+              <Timer className="w-[13px] h-[13px]" />
+              <span className="leading-none font-bold">{runningTimersCount}</span>
+            </button>
+          )}
+
+          <div className="flex-1 min-h-[4px]" />
+
+          {/* Keep Screen Awake Toggle */}
+          <button
+            onClick={toggleKeepScreenAwake}
+            aria-label="Keep screen awake"
+            aria-pressed={settings.keepScreenAwake}
+            className={`w-[34px] h-[34px] rounded-lg border flex items-center justify-center transition shrink-0 ${
+              settings.keepScreenAwake
+                ? 'bg-amber-400/20 border-amber-400 text-amber-300 shadow-neon-sm'
+                : 'neon-pill text-muted hover:border-primary hover:text-text'
+            }`}
+            title={settings.keepScreenAwake ? 'Keep Screen Awake: ON' : 'Keep Screen Awake: OFF'}
+          >
+            <Sun className="w-[16px] h-[16px]" />
+          </button>
+
+          {/* UI Size Scale (+ / -) directly above Settings gear */}
+          <div
+            data-testid="ui-scale-controls"
+            className="w-[34px] rounded-lg border border-border bg-bg/70 flex flex-col items-center overflow-hidden shrink-0"
+          >
+            <button
+              onClick={increaseUiScale}
+              disabled={!canIncreaseScale}
+              aria-label="Increase UI size"
+              title={`Increase UI size (${settings.toolScale}%)`}
+              className="w-full h-[24px] flex items-center justify-center text-text hover:bg-primary/20 hover:text-primary disabled:opacity-30 transition"
+            >
+              <Plus className="w-[13px] h-[13px]" />
+            </button>
+            <div
+              data-testid="rail-scale-readout"
+              className="w-full text-center font-mono font-bold text-primary border-y border-border/60 py-[1px] leading-none select-none"
+              style={{ fontSize: '8px' }}
+            >
+              {settings.toolScale}%
+            </div>
+            <button
+              onClick={decreaseUiScale}
+              disabled={!canDecreaseScale}
+              aria-label="Decrease UI size"
+              title={`Decrease UI size (${settings.toolScale}%)`}
+              className="w-full h-[24px] flex items-center justify-center text-text hover:bg-primary/20 hover:text-primary disabled:opacity-30 transition"
+            >
+              <Minus className="w-[13px] h-[13px]" />
+            </button>
+          </div>
+
+          <button
+            onClick={() => {
+              setLandscapeSearchOpen(false);
+              handleSettingsToggle();
+            }}
+            className={`w-[34px] h-[34px] rounded-lg border flex items-center justify-center transition shrink-0 ${
+              activeTool === 'settings' ? 'neon-pill-active' : 'neon-pill hover:border-primary'
+            }`}
+            title="Settings"
+            aria-label="Settings"
+          >
+            <Settings className="w-[16px] h-[16px]" />
+          </button>
+        </aside>
 
         {/* Persistent Alert Toast */}
         {toast && (
@@ -392,7 +451,7 @@ export const AppShell: React.FC = () => {
       className="h-full w-full cyber-bg flex flex-col overflow-hidden relative"
     >
       {/* Top Cyberpunk Header (Portrait Mode) */}
-      <header className="shrink-0 h-12 px-2.5 bg-surface/95 backdrop-blur-md border-b border-border flex items-center justify-between gap-2 z-30">
+      <header className="shrink-0 h-[48px] px-2 bg-surface/95 backdrop-blur-md border-b border-border flex items-center justify-between gap-1.5 z-30">
         <div className="flex items-center gap-2 min-w-0">
           <button
             onClick={() => openTool('home')}
@@ -402,16 +461,22 @@ export const AppShell: React.FC = () => {
             <img
               src="./icon-192.png"
               alt="Mult-eClass"
-              className="w-7 h-7 rounded-lg border border-primary/50 shadow-neon-sm shrink-0"
+              className="w-[28px] h-[28px] rounded-lg border border-primary/50 shadow-neon-sm shrink-0"
             />
             <div className="text-left min-w-0">
-              <div className="text-sm font-extrabold tracking-wider leading-none truncate">
+              <div
+                className="font-extrabold tracking-wider leading-none truncate"
+                style={{ fontSize: '13px' }}
+              >
                 <span className="text-primary">MULT</span>
                 <span className="text-text">-e</span>
                 <span className="text-secondary">CLASS</span>
               </div>
               {activeTool !== 'home' && (
-                <div className="text-[10px] text-muted truncate leading-tight mt-0.5">
+                <div
+                  className="text-muted truncate leading-tight mt-0.5"
+                  style={{ fontSize: '10px' }}
+                >
                   {activeTitle}
                 </div>
               )}
@@ -419,17 +484,54 @@ export const AppShell: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           {runningTimersCount > 0 && (
             <button
               onClick={() => openTool('timers')}
-              className="px-2 py-1 rounded-lg bg-primary/20 border border-primary text-[11px] font-mono text-primary flex items-center gap-1 animate-pulse"
+              className="px-1.5 py-1 rounded-lg bg-primary/20 border border-primary font-mono text-primary flex items-center gap-1 animate-pulse"
+              style={{ fontSize: '11px' }}
               title="Running timers"
             >
-              <Timer className="w-3.5 h-3.5" />
+              <Timer className="w-[14px] h-[14px]" />
               {runningTimersCount}
             </button>
           )}
+          <button
+            onClick={toggleKeepScreenAwake}
+            aria-label="Keep screen awake"
+            aria-pressed={settings.keepScreenAwake}
+            className={`p-1.5 rounded-lg border transition ${
+              settings.keepScreenAwake
+                ? 'bg-amber-400/20 border-amber-400 text-amber-300 shadow-neon-sm'
+                : 'neon-pill text-muted hover:border-primary hover:text-text'
+            }`}
+            title={settings.keepScreenAwake ? 'Keep Screen Awake: ON' : 'Keep Screen Awake: OFF'}
+          >
+            <Sun className="w-[15px] h-[15px]" />
+          </button>
+          <div
+            data-testid="ui-scale-controls"
+            className="flex items-center rounded-lg border border-border bg-bg/70 overflow-hidden"
+          >
+            <button
+              onClick={decreaseUiScale}
+              disabled={!canDecreaseScale}
+              aria-label="Decrease UI size"
+              title={`Decrease UI size (${settings.toolScale}%)`}
+              className="p-1.5 text-text hover:bg-primary/20 hover:text-primary disabled:opacity-30 transition"
+            >
+              <Minus className="w-[13px] h-[13px]" />
+            </button>
+            <button
+              onClick={increaseUiScale}
+              disabled={!canIncreaseScale}
+              aria-label="Increase UI size"
+              title={`Increase UI size (${settings.toolScale}%)`}
+              className="p-1.5 text-text hover:bg-primary/20 hover:text-primary disabled:opacity-30 border-l border-border/60 transition"
+            >
+              <Plus className="w-[13px] h-[13px]" />
+            </button>
+          </div>
           {activeTool !== 'home' && (
             <button
               onClick={() => openTool('home')}
@@ -437,7 +539,7 @@ export const AppShell: React.FC = () => {
               title="Home Grid"
               aria-label="Home Grid"
             >
-              <Home className="w-4 h-4" />
+              <Home className="w-[15px] h-[15px]" />
             </button>
           )}
           <button
@@ -448,7 +550,7 @@ export const AppShell: React.FC = () => {
             title="Toggle Split-Screen (2 Tools)"
             aria-label="Toggle Split-Screen"
           >
-            <Columns2 className="w-4 h-4" />
+            <Columns2 className="w-[15px] h-[15px]" />
           </button>
           <button
             onClick={handleSettingsToggle}
@@ -458,7 +560,7 @@ export const AppShell: React.FC = () => {
             title="Settings"
             aria-label="Settings"
           >
-            <Settings className="w-4 h-4" />
+            <Settings className="w-[15px] h-[15px]" />
           </button>
         </div>
       </header>

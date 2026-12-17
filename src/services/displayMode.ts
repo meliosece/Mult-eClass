@@ -1,12 +1,17 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 
+export const UI_SCALE_MIN = 70;
+export const UI_SCALE_MAX = 140;
+export const UI_SCALE_STEP = 10;
+
 interface DisplayModePlugin {
   setFullscreen(options: {
     enabled: boolean;
     backgroundColor?: string;
     isLight?: boolean;
   }): Promise<void>;
+  setKeepAwake(options: { enabled: boolean }): Promise<void>;
 }
 
 const DisplayMode = registerPlugin<DisplayModePlugin>('DisplayMode');
@@ -16,6 +21,71 @@ export interface NativeDisplayOptions {
   isLandscape: boolean;
   backgroundColor: string;
   isLight: boolean;
+}
+
+interface WakeLockSentinelLike {
+  released?: boolean;
+  release: () => Promise<void>;
+}
+
+let activeWakeLock: WakeLockSentinelLike | null = null;
+let wakeLockDesired = false;
+let visibilityListenerAttached = false;
+
+async function applyWebWakeLock(enabled: boolean): Promise<void> {
+  if (typeof navigator === 'undefined') return;
+  const nav = navigator as Navigator & {
+    wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> };
+  };
+  if (!nav.wakeLock) return;
+
+  if (enabled) {
+    try {
+      if (!activeWakeLock || activeWakeLock.released) {
+        activeWakeLock = await nav.wakeLock.request('screen');
+      }
+    } catch {
+      // ignore if browser blocks wake lock (e.g. battery saver or hidden tab)
+    }
+  } else if (activeWakeLock) {
+    try {
+      await activeWakeLock.release();
+    } catch {
+      // ignore
+    }
+    activeWakeLock = null;
+  }
+}
+
+/**
+ * Keeps the screen awake via native Android FLAG_KEEP_SCREEN_ON
+ * or the browser Screen Wake Lock API.
+ */
+export async function syncKeepScreenAwake(enabled: boolean): Promise<void> {
+  wakeLockDesired = enabled;
+
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-keep-awake', enabled ? 'true' : 'false');
+    if (!visibilityListenerAttached && !Capacitor.isNativePlatform()) {
+      visibilityListenerAttached = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && wakeLockDesired) {
+          void applyWebWakeLock(true);
+        }
+      });
+    }
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await DisplayMode.setKeepAwake({ enabled });
+    } catch {
+      // ignore if plugin unavailable
+    }
+    return;
+  }
+
+  await applyWebWakeLock(enabled);
 }
 
 /**
@@ -56,11 +126,11 @@ export async function syncDisplayMode(opts: NativeDisplayOptions): Promise<void>
 }
 
 /**
- * Applies user-configured UI & tool card scale (75% - 120%).
+ * Applies user-configured UI & tool card scale (70% - 140%).
  */
 export function applyUiScale(toolScale: number): void {
   if (typeof document === 'undefined') return;
-  const clamped = Math.max(75, Math.min(120, Math.round(toolScale)));
+  const clamped = Math.max(UI_SCALE_MIN, Math.min(UI_SCALE_MAX, Math.round(toolScale)));
   const factor = clamped / 100;
   const root = document.documentElement;
   root.style.setProperty('--tool-scale', String(factor));

@@ -209,14 +209,14 @@ describe('Landscape Mode, Display Settings, Back Button & Version Sync', () => {
     expect(screen.getByTestId('home-tool-grid')).toBeInTheDocument();
   });
 
-  it('keeps package.json, src/version.ts, and android/app/build.gradle synchronized at v1.1.1', () => {
+  it('keeps package.json, src/version.ts, and android/app/build.gradle synchronized', () => {
     const root = process.cwd();
     const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     const gradle = fs.readFileSync(path.join(root, 'android', 'app', 'build.gradle'), 'utf8');
 
-    expect(APP_VERSION).toBe('1.1.1');
-    expect(APP_VERSION_TAG).toBe('v1.1.1');
-    expect(APP_VERSION_CODE).toBe(10101);
+    expect(APP_VERSION).toBe('1.2.0');
+    expect(APP_VERSION_TAG).toBe(`v${APP_VERSION}`);
+    expect(APP_VERSION_CODE).toBe(10200);
     expect(pkg.version).toBe(APP_VERSION);
     expect(gradle).toContain(`versionName "${APP_VERSION}"`);
     expect(gradle).toContain(`versionCode ${APP_VERSION_CODE}`);

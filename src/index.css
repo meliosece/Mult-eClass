@@ -52,6 +52,20 @@ html[data-landscape-fullscreen='true'] #root {
   cursor: pointer;
 }
 
+/* Make micro Tailwind pixel font utilities scale smoothly with html font-size (UI scale +/-) */
+.text-\[8px\] {
+  font-size: 0.5rem;
+}
+.text-\[9px\] {
+  font-size: 0.5625rem;
+}
+.text-\[10px\] {
+  font-size: 0.625rem;
+}
+.text-\[11px\] {
+  font-size: 0.6875rem;
+}
+
 /* Subtle minimalist cyber-grid texture */
 .cyber-bg {
   background-color: var(--bg);

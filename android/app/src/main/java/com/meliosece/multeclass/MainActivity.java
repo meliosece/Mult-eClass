@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
     private boolean immersiveFullscreen = false;
     private int barBackgroundColor = Color.parseColor("#07060d");
     private boolean lightSystemBars = false;
+    private boolean keepScreenAwake = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -43,6 +44,21 @@ public class MainActivity extends BridgeActivity {
         this.barBackgroundColor = backgroundColor;
         this.lightSystemBars = isLight;
         applyDisplayMode();
+    }
+
+    public void setKeepScreenAwake(boolean enabled) {
+        this.keepScreenAwake = enabled;
+        applyKeepScreenAwake();
+    }
+
+    private void applyKeepScreenAwake() {
+        Window window = getWindow();
+        if (window == null) return;
+        if (keepScreenAwake) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -108,6 +124,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        applyKeepScreenAwake();
         if (immersiveFullscreen) {
             applyDisplayMode();
         }

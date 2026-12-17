@@ -13,6 +13,18 @@ npm run version:sync            # re-sync all manifests from package.json
 
 ---
 
+## [1.2.0] - 2026-12-17
+
+### Added
+- **Side-Bar UI Scale (`+` / `-`) Controls**: Added quick plus (`+`) and minus (`-`) UI scaling buttons directly above the Settings gear on the right side bar in landscape (and in the portrait top bar), scaling fonts (`70%–140%`) and layout spacing across all 18 tools including micro pixel-size text utilities.
+- **Keep Screen Awake Toggle**: Added a Keep Screen Awake toggle on the landscape right side bar, portrait header, and Settings, backed by native Android `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON` (via `DisplayModePlugin`) and the Web Screen Wake Lock API.
+- **Notes: Quick Note, Normal Note & Interactive Drawing Canvas**: Clicking **New** in Session Notes now opens note type options for **Quick Note** (fast scratchpad), **Normal Note** (folders, tags & templates), or **Drawing** (freehand movable & expandable canvas with 10 preset colors + custom color picker, brush sizes, multi-size erasers, undo/redo, pan/move mode + two-finger touch pan, and canvas expansion).
+- **Notes Delete Confirmation Dialog**: Deleting any note (from the editor or list) now prompts a confirmation dialog before permanently removing the note.
+- **Per-Timer Buzz Toggle**: Each countdown timer card (and the New Timer form) now includes an independent **Buzz** toggle controlling phone vibration (`Haptics.vibrate` / Web Vibration API + silent/buzz Android notification channels) when the timer reaches `00:00`.
+- **Bestiary Filters & Sort By Buttons**: Added **Sort By** buttons (**Name**, **CR**, **HP**, **AC**, **Size** with ascending/descending toggle) alongside expanded filters for **Type**, **CR Band**, **Size**, **Alignment**, **Legendary**, **Flying**, **Swimmer**, and **Has Reactions**.
+
+---
+
 ## [1.1.1] - 2026-12-17
 
 ### Added

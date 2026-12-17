@@ -50,6 +50,7 @@ export interface CountdownTimer {
   endAt: number | null; // epoch ms when it finishes
   completed: boolean;
   isPreset?: boolean;
+  vibrateOnComplete?: boolean;
 }
 
 export interface RealLifeAlarm {
@@ -85,6 +86,27 @@ export interface PartyPreset {
   members: Omit<Combatant, 'id' | 'initiative' | 'totalDamageTaken' | 'conditions'>[];
 }
 
+export type NoteKind = 'normal' | 'quick' | 'drawing';
+
+export interface DrawingPoint {
+  x: number;
+  y: number;
+}
+
+export interface DrawingStroke {
+  id: string;
+  tool: 'pen' | 'eraser';
+  color: string;
+  size: number;
+  points: DrawingPoint[];
+}
+
+export interface DrawingData {
+  width: number;
+  height: number;
+  strokes: DrawingStroke[];
+}
+
 export interface NoteEntry {
   id: string;
   title: string;
@@ -93,6 +115,8 @@ export interface NoteEntry {
   content: string;
   updatedAt: number;
   pinned?: boolean;
+  kind?: NoteKind;
+  drawing?: DrawingData;
 }
 
 export interface DiceRollRecord {
@@ -123,7 +147,8 @@ export interface AppSettings {
   hapticsEnabled: boolean;
   soundAlertsEnabled: boolean;
   landscapeFullscreen: boolean;
-  toolScale: number; // 75 - 120 (%)
+  toolScale: number; // 70 - 140 (%)
   hideToolDescriptions: boolean;
   landscapeDockCollapsed: boolean;
+  keepScreenAwake: boolean;
 }

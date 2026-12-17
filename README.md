@@ -18,14 +18,14 @@
   - **Ghost Chrome** (Arctic Cyan & Slate)
   - **Daylight Minimal** (High-contrast light mode for bright classrooms/tables)
 - **Compact Home Tool Grid**: 18 compact neon tool tiles (configurable 3-column or 4-column grid in portrait, dense shorter cards in landscape), reorderable, scalable (`75%–120%`), with an option to hide descriptions (icon + name only) and individually toggleable in Settings.
-- **Adaptive Landscape Mode & Edge-to-Edge Full-Screen**: Automatically switches to a side icon rail (Home, Quick Search popover, Split-Screen, Settings — no top bars), a collapsible right-edge Pinned Tools sidebar, Left/Right split-screen, and an optional full-screen landscape setting that extends across Android system bars and display cutouts.
+- **Adaptive Landscape Mode, Quick Scale & Keep Screen Awake**: Automatically switches to a right-edge icon rail (Home, Quick Search popover, Split-Screen, Keep Screen Awake, `+`/`-` UI scale buttons above Settings), a collapsible left-edge Pinned Tools sidebar, Left/Right split-screen, and an optional full-screen landscape setting that extends across Android system bars and display cutouts.
 - **Phone Back Button History**: Hardware/gesture Back steps back one page level at a time across tool detail views, modals, previously visited or swapped tools, split-screen states, Settings, and Home.
 - **Configurable Pinned Tools Dock**: Pin favorite tools for instant switching without returning Home — dockable at **Bottom Bar**, **Top Banner**, **Left Sidebar**, **Right Sidebar**, **Floating Side Boxes**, or **Hidden** (and automatically a collapsible side bar in landscape unless Hidden).
 - **Split-Screen Multi-Tool Workspace**: Open two tools simultaneously (Top/Bottom or Side-by-Side in portrait, automatically Left/Right in landscape) with instant pane selectors and swap button (e.g., Initiative Tracker + Spells or Bestiary + Dice Roller).
 
 ### 2. All 18 Built-in Offline Tools
 1. **Initiative Tracker** — Preset creatures from the 5e14 Bestiary (with x1–x4 multi-spawn & auto-rolled DEX initiative), saved Party Presets, quick-add combatants (Init, HP, AC, Conditions), round/turn tracker, and **pressable HP pill** opening a Damage/Heal/Temp-HP dialog that automatically accumulates **Total Damage Taken** alongside **Remaining HP**.
-2. **Turn & Session Timers** — One-tap preset timer cards (`30s`, `1m`, `2m`, `5m`, `10m`, `1h`) plus custom countdown cards. Timers continue running across all tools with live header indicator, Web Audio chime, haptics, and Android notifications.
+2. **Turn & Session Timers** — One-tap preset timer cards (`30s`, `1m`, `2m`, `5m`, `10m`, `1h`) plus custom countdown cards, each with an independent **Phone Buzz at 00:00** toggle. Timers continue running across all tools with live header indicator, Web Audio chime, vibration buzz, and Android notifications.
 3. **Real-Life Alarms** — Real-time digital clock + scheduled notifications at exact wall-clock times (e.g., break reminders or session wrap-up), backed by Capacitor Local Notifications.
 4. **Dice Roller** — Quick `d4`–`d100`, count & modifier controls, Advantage/Disadvantage toggle, safe custom formula parser (`2d6+4`, `4d6kh3`, `8d6`), saved macro buttons, and Crit/Fumble roll history.
 5. **Spells 5e14** — All **574** crawled 5e14 spells searchable and filterable by level, class, school, concentration, ritual, and bookmarks.
@@ -33,13 +33,13 @@
 7. **Races & Subraces** — **273** crawled 5e14 races, lineages, subraces, and variants filterable by Core / Sourcebook / UA.
 8. **Feats 5e14** — **198** crawled feats with prerequisites, official/UA filters, and bookmarks.
 9. **Backgrounds** — **101** crawled 5e14 backgrounds with skill/tool proficiencies, equipment, and features.
-10. **Bestiary** — **424** offline 5e14 creatures (complete 5e14 SRD + expanded OGL monsters) with full stat blocks and one-tap **Send to Initiative**.
+10. **Bestiary** — **424** offline 5e14 creatures (complete 5e14 SRD + expanded OGL monsters) with **Sort By** buttons (Name, CR, HP, AC, Size), multi-criteria filters (Type, CR, Size, Alignment, Legendary, Flying, Swimmer, Reactions), full stat blocks, and one-tap **Send to Initiative**.
 11. **5e14 Basic Shop** — **214** adventuring gear, tools, mounts, vehicles, trade goods, and services + weapons & armor, with interactive coin cart & market haggle multiplier.
 12. **Magic Items Shop** — **1,403** magic items (wikidot + Open5e extras) with rarity/attunement filters, suggested GP pricing, and instant **Settlement Shop Inventory Generator** (Village / Town / City / Arcane).
 13. **Weapons Table** — All **40** 5e14 simple, martial, and setting weapons with interactive rule tooltips on every weapon property.
 14. **Armor Table** — All **14** 5e14 light/medium/heavy armors & shields with a live **DEX Modifier + Shield AC Calculator**, STR requirements, Stealth warnings, and Don/Doff times.
 15. **Name & DM Generators** — Multi-race fantasy name generator, instant NPC cards (with 1-tap Save to Notes), tavern names, plot hooks, weather, and pocket loot sparks.
-16. **Session Notes** — Offline campaign notebook with folders, tags, search, pin-to-top, and Session Log / NPC templates.
+16. **Session Notes** — Offline campaign notebook supporting **Quick Notes**, **Normal Notes** (folders, tags, pin-to-top, Session Log / NPC templates), and **Freehand Drawing Canvases** (movable & expandable canvas with colors, multi-size erasers, undo/redo) with delete confirmation dialogs.
 17. **Multiclass Planner** — Signature 5e14 multiclass calculator for combined caster level, official 1st–9th level spell slots, Warlock Pact Magic, proficiency bonus, average HP, and ability prerequisites.
 18. **Quick Rules & Wikidot Extras** — 5e14 Combat Actions, Conditions, Cover, Rest, Carry/Jump calculator, plus **194** crawled wikidot reference pages (Eldritch Invocations, Artificer Infusions, Maneuvers, Disciplines, Poisons, Blessings, Charms, Dark Gifts, Epic Boons, Madness, Trinkets, Siege Equipment, etc.).
 
@@ -94,7 +94,7 @@ python scripts/build_apk.py
 ```
 
 ### Installing on Android
-1. Upload the built APK (e.g. `releases/Mult-eClass-v1.1.1.apk` or the GitHub Actions artifact) to your Google Drive.
+1. Upload the built APK (e.g. `releases/Mult-eClass-v1.2.0.apk` or the GitHub Actions `Mult-eClass-v1.2.0` artifact) to your Google Drive.
 2. Open Google Drive on your Android phone and download the APK.
 3. Tap the downloaded APK and allow **"Install unknown apps"** for Drive/Files when prompted.
 4. Launch **Mult-eClass** — grant Notification permission if you want Real-Life Alarms and background Timer alerts!

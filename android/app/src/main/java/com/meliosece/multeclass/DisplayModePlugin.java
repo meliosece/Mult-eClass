@@ -9,8 +9,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * Native Android DisplayMode Capacitor plugin.
- * Controls edge-to-edge immersive fullscreen and display cutout extension so
- * landscape mode can use 100% of the physical screen without unused side bars.
+ * Controls edge-to-edge immersive fullscreen, display cutout extension,
+ * and FLAG_KEEP_SCREEN_ON screen-awake lock.
  */
 @CapacitorPlugin(name = "DisplayMode")
 public class DisplayModePlugin extends Plugin {
@@ -38,6 +38,23 @@ public class DisplayModePlugin extends Plugin {
         activity.runOnUiThread(() -> {
             if (activity instanceof MainActivity) {
                 ((MainActivity) activity).setDisplayMode(enabled, colorInt, isLight);
+            }
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void setKeepAwake(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve();
+            return;
+        }
+
+        activity.runOnUiThread(() -> {
+            if (activity instanceof MainActivity) {
+                ((MainActivity) activity).setKeepScreenAwake(enabled);
             }
             call.resolve();
         });

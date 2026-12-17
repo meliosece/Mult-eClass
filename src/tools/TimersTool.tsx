@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { Pause, Play, Plus, RotateCcw, Timer, Trash2 } from 'lucide-react';
+import {
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Timer,
+  Trash2,
+  Vibrate,
+  VibrateOff,
+} from 'lucide-react';
 import { useApp } from '../state/AppContext';
 
 function formatDuration(sec: number): string {
@@ -13,18 +22,21 @@ function formatDuration(sec: number): string {
 }
 
 export const TimersTool: React.FC<{ compact?: boolean }> = ({ compact }) => {
-  const { timers, startOrToggleTimer, resetTimer, addTimer, deleteTimer } = useApp();
+  const { timers, startOrToggleTimer, resetTimer, addTimer, toggleTimerBuzz, deleteTimer } =
+    useApp();
   const [label, setLabel] = useState('');
   const [mins, setMins] = useState('3');
   const [secs, setSecs] = useState('0');
+  const [buzzOnZero, setBuzzOnZero] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     const total = (parseInt(mins, 10) || 0) * 60 + (parseInt(secs, 10) || 0);
     if (total < 5) return;
-    addTimer(label || `Timer (${formatDuration(total)})`, total);
+    addTimer(label || `Timer (${formatDuration(total)})`, total, buzzOnZero);
     setLabel('');
+    setBuzzOnZero(true);
     setShowAdd(false);
   };
 
@@ -36,7 +48,7 @@ export const TimersTool: React.FC<{ compact?: boolean }> = ({ compact }) => {
             <Timer className="w-4 h-4 text-primary" /> Quick Timers
           </h2>
           <p className="text-[10px] text-muted">
-            Tap any card to start/pause. Timers keep running across all tools.
+            Tap any card to start/pause. Toggle buzz per timer for phone vibration at 00:00.
           </p>
         </div>
         <button
@@ -80,6 +92,16 @@ export const TimersTool: React.FC<{ compact?: boolean }> = ({ compact }) => {
               />
             </div>
           </div>
+          <label className="flex items-center gap-2 text-xs text-text cursor-pointer pt-0.5">
+            <input
+              type="checkbox"
+              checked={buzzOnZero}
+              onChange={(e) => setBuzzOnZero(e.target.checked)}
+              className="accent-[var(--primary)]"
+            />
+            <Vibrate className="w-3.5 h-3.5 text-primary" />
+            Buzz phone when timer reaches 00:00
+          </label>
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -97,7 +119,11 @@ export const TimersTool: React.FC<{ compact?: boolean }> = ({ compact }) => {
 
       <div className={`grid gap-2 ${compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
         {timers.map((t) => {
-          const pct = t.durationSec > 0 ? Math.max(0, Math.min(100, (t.remainingSec / t.durationSec) * 100)) : 0;
+          const pct =
+            t.durationSec > 0
+              ? Math.max(0, Math.min(100, (t.remainingSec / t.durationSec) * 100))
+              : 0;
+          const buzzEnabled = t.vibrateOnComplete ?? true;
           return (
             <div
               key={t.id}
@@ -135,23 +161,50 @@ export const TimersTool: React.FC<{ compact?: boolean }> = ({ compact }) => {
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-0.5">
-                <span className="text-[10px] font-mono text-muted">
+              <div className="flex items-center justify-between gap-1 pt-0.5">
+                <span className="text-[10px] font-mono text-muted truncate">
                   {t.running ? 'RUNNING' : t.completed ? 'DONE!' : `SET ${formatDuration(t.durationSec)}`}
                 </span>
-                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                   <button
+                    type="button"
+                    onClick={() => toggleTimerBuzz(t.id)}
+                    aria-label={`Buzz at zero for ${t.label}`}
+                    aria-pressed={buzzEnabled}
+                    title={
+                      buzzEnabled
+                        ? 'Phone buzz at 00:00: ON (tap to disable)'
+                        : 'Phone buzz at 00:00: OFF (tap to enable)'
+                    }
+                    className={`px-1.5 py-0.5 rounded-md border flex items-center gap-0.5 text-[10px] font-semibold transition ${
+                      buzzEnabled
+                        ? 'bg-primary/15 border-primary/60 text-primary'
+                        : 'bg-bg/70 border-border text-muted/70 hover:text-text'
+                    }`}
+                  >
+                    {buzzEnabled ? (
+                      <Vibrate className="w-3 h-3" />
+                    ) : (
+                      <VibrateOff className="w-3 h-3" />
+                    )}
+                    <span>{buzzEnabled ? 'Buzz' : 'Off'}</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => resetTimer(t.id)}
                     className="p-1 rounded text-muted hover:text-text"
                     title="Reset timer"
+                    aria-label={`Reset ${t.label}`}
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
                   {!t.isPreset && (
                     <button
+                      type="button"
                       onClick={() => deleteTimer(t.id)}
                       className="p-1 rounded text-muted hover:text-danger"
                       title="Delete timer"
+                      aria-label={`Delete ${t.label}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

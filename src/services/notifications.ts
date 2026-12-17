@@ -3,6 +3,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 const CHANNEL_ID = 'multeclass_timers';
+const CHANNEL_NO_BUZZ_ID = 'multeclass_timers_nobuzz';
 
 export async function initNotifications(): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) {
@@ -24,10 +25,18 @@ export async function initNotifications(): Promise<boolean> {
     await LocalNotifications.createChannel({
       id: CHANNEL_ID,
       name: 'Mult-eClass Timers & Alarms',
-      description: 'Offline session countdown timers and scheduled real-life alarms.',
+      description: 'Offline session countdown timers and scheduled real-life alarms (with vibration).',
       importance: 5,
       visibility: 1,
       vibration: true,
+    });
+    await LocalNotifications.createChannel({
+      id: CHANNEL_NO_BUZZ_ID,
+      name: 'Mult-eClass Timers (No Buzz)',
+      description: 'Offline session countdown timers without phone vibration.',
+      importance: 4,
+      visibility: 1,
+      vibration: false,
     });
     return true;
   } catch {
@@ -40,9 +49,11 @@ export async function scheduleNativeNotification(opts: {
   title: string;
   body: string;
   at: Date;
+  vibrate?: boolean;
 }): Promise<void> {
   if (opts.at.getTime() <= Date.now()) return;
   if (!Capacitor.isNativePlatform()) return;
+  const useBuzz = opts.vibrate !== false;
   try {
     await LocalNotifications.cancel({ notifications: [{ id: opts.id }] });
     await LocalNotifications.schedule({
@@ -51,7 +62,7 @@ export async function scheduleNativeNotification(opts: {
           id: opts.id,
           title: opts.title,
           body: opts.body,
-          channelId: CHANNEL_ID,
+          channelId: useBuzz ? CHANNEL_ID : CHANNEL_NO_BUZZ_ID,
           schedule: { at: opts.at, allowWhileIdle: true },
           smallIcon: 'ic_stat_icon_config_sample',
           iconColor: '#ff2a5f',
@@ -72,12 +83,31 @@ export async function cancelNativeNotification(id: number): Promise<void> {
   }
 }
 
+export async function triggerPhoneBuzz(): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await Haptics.vibrate({ duration: 450 });
+      window.setTimeout(() => {
+        void Haptics.vibrate({ duration: 450 }).catch(() => {});
+      }, 600);
+    } catch {
+      // ignore
+    }
+  } else if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    try {
+      navigator.vibrate([300, 140, 320, 140, 400]);
+    } catch {
+      // ignore
+    }
+  }
+}
+
 export async function triggerImmediateAlert(title: string, body: string, playSound = true, vibrate = true): Promise<void> {
   if (playSound) {
     playCyberChime();
   }
   if (vibrate) {
-    triggerHaptic('heavy');
+    void triggerPhoneBuzz();
   }
   if (Capacitor.isNativePlatform()) {
     try {
@@ -87,7 +117,7 @@ export async function triggerImmediateAlert(title: string, body: string, playSou
             id: Math.floor(Math.random() * 900000) + 100000,
             title,
             body,
-            channelId: CHANNEL_ID,
+            channelId: vibrate ? CHANNEL_ID : CHANNEL_NO_BUZZ_ID,
             schedule: { at: new Date(Date.now() + 250) },
           },
         ],

@@ -25,7 +25,14 @@ import {
 } from '../services/notifications';
 import { clampInt, sanitizeShortLabel, sanitizeText } from '../services/security';
 import { useLandscape } from '../hooks/useLandscape';
-import { applyUiScale, syncDisplayMode } from '../services/displayMode';
+import {
+  UI_SCALE_MAX,
+  UI_SCALE_MIN,
+  UI_SCALE_STEP,
+  applyUiScale,
+  syncDisplayMode,
+  syncKeepScreenAwake,
+} from '../services/displayMode';
 
 const DEFAULT_SETTINGS: AppSettings = {
   theme: 'purple-red',
@@ -41,15 +48,16 @@ const DEFAULT_SETTINGS: AppSettings = {
   toolScale: 100,
   hideToolDescriptions: false,
   landscapeDockCollapsed: false,
+  keepScreenAwake: false,
 };
 
 const DEFAULT_TIMERS: CountdownTimer[] = [
-  { id: 'preset-30s', label: 'Turn Speed (30s)', durationSec: 30, remainingSec: 30, running: false, startedAt: null, endAt: null, completed: false, isPreset: true },
-  { id: 'preset-1m', label: 'Combat Round (1m)', durationSec: 60, remainingSec: 60, running: false, startedAt: null, endAt: null, completed: false, isPreset: true },
-  { id: 'preset-2m', label: 'Decision Clock (2m)', durationSec: 120, remainingSec: 120, running: false, startedAt: null, endAt: null, completed: false, isPreset: true },
-  { id: 'preset-5m', label: 'Puzzle / Trap (5m)', durationSec: 300, remainingSec: 300, running: false, startedAt: null, endAt: null, completed: false, isPreset: true },
-  { id: 'preset-10m', label: 'Short Break (10m)', durationSec: 600, remainingSec: 600, running: false, startedAt: null, endAt: null, completed: false, isPreset: true },
-  { id: 'preset-60m', label: 'Torch / Spell (1h)', durationSec: 3600, remainingSec: 3600, running: false, startedAt: null, endAt: null, completed: false, isPreset: true },
+  { id: 'preset-30s', label: 'Turn Speed (30s)', durationSec: 30, remainingSec: 30, running: false, startedAt: null, endAt: null, completed: false, isPreset: true, vibrateOnComplete: true },
+  { id: 'preset-1m', label: 'Combat Round (1m)', durationSec: 60, remainingSec: 60, running: false, startedAt: null, endAt: null, completed: false, isPreset: true, vibrateOnComplete: true },
+  { id: 'preset-2m', label: 'Decision Clock (2m)', durationSec: 120, remainingSec: 120, running: false, startedAt: null, endAt: null, completed: false, isPreset: true, vibrateOnComplete: true },
+  { id: 'preset-5m', label: 'Puzzle / Trap (5m)', durationSec: 300, remainingSec: 300, running: false, startedAt: null, endAt: null, completed: false, isPreset: true, vibrateOnComplete: true },
+  { id: 'preset-10m', label: 'Short Break (10m)', durationSec: 600, remainingSec: 600, running: false, startedAt: null, endAt: null, completed: false, isPreset: true, vibrateOnComplete: true },
+  { id: 'preset-60m', label: 'Torch / Spell (1h)', durationSec: 3600, remainingSec: 3600, running: false, startedAt: null, endAt: null, completed: false, isPreset: true, vibrateOnComplete: true },
 ];
 
 const DEFAULT_PARTY_PRESETS: PartyPreset[] = [
@@ -120,12 +128,16 @@ interface AppContextValue {
   updateSettings: (patch: Partial<AppSettings>) => void;
   togglePinTool: (id: ToolId) => void;
   resetSettings: () => void;
+  increaseUiScale: () => void;
+  decreaseUiScale: () => void;
+  toggleKeepScreenAwake: () => void;
 
   // Persistent Timers
   timers: CountdownTimer[];
   startOrToggleTimer: (id: string) => void;
   resetTimer: (id: string) => void;
-  addTimer: (label: string, durationSec: number) => void;
+  addTimer: (label: string, durationSec: number, vibrateOnComplete?: boolean) => void;
+  toggleTimerBuzz: (id: string) => void;
   deleteTimer: (id: string) => void;
   runningTimersCount: number;
 
@@ -301,6 +313,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [isLandscape, settings.landscapeFullscreen, settings.theme]);
 
   useEffect(() => {
+    void syncKeepScreenAwake(settings.keepScreenAwake);
+  }, [settings.keepScreenAwake]);
+
+  useEffect(() => {
     initNotifications();
   }, []);
 
@@ -328,16 +344,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (rem !== t.remainingSec) changed = true;
           if (rem <= 0) {
             changed = true;
+            const shouldBuzz = t.vibrateOnComplete ?? true;
             triggerImmediateAlert(
               `Timer Complete: ${t.label}`,
               'Countdown finished in Mult-eClass.',
               settingsRef.current.soundAlertsEnabled,
-              settingsRef.current.hapticsEnabled
+              shouldBuzz
             );
             setToast({
               id: makeId('toast'),
               title: `⏱ ${t.label}`,
-              body: 'Timer reached 00:00!',
+              body: shouldBuzz ? 'Timer reached 00:00! (Buzz)' : 'Timer reached 00:00!',
             });
             return { ...t, remainingSec: 0, running: false, startedAt: null, endAt: null, completed: true };
           }
@@ -406,6 +423,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const resetSettings = useCallback(() => {
     setSettings(DEFAULT_SETTINGS);
+  }, []);
+
+  const increaseUiScale = useCallback(() => {
+    if (settingsRef.current.hapticsEnabled) triggerHaptic('light');
+    setSettings((prev) => ({
+      ...prev,
+      toolScale: Math.min(UI_SCALE_MAX, Math.round(prev.toolScale + UI_SCALE_STEP)),
+    }));
+  }, []);
+
+  const decreaseUiScale = useCallback(() => {
+    if (settingsRef.current.hapticsEnabled) triggerHaptic('light');
+    setSettings((prev) => ({
+      ...prev,
+      toolScale: Math.max(UI_SCALE_MIN, Math.round(prev.toolScale - UI_SCALE_STEP)),
+    }));
+  }, []);
+
+  const toggleKeepScreenAwake = useCallback(() => {
+    if (settingsRef.current.hapticsEnabled) triggerHaptic('light');
+    setSettings((prev) => {
+      const next = !prev.keepScreenAwake;
+      setToast({
+        id: makeId('toast'),
+        title: next ? 'Screen Awake: ON' : 'Screen Awake: OFF',
+        body: next
+          ? 'Screen will stay awake while Mult-eClass is open.'
+          : 'Normal device screen timeout restored.',
+      });
+      return { ...prev, keepScreenAwake: next };
+    });
   }, []);
 
   const openTool = useCallback(
@@ -587,6 +635,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           title: `Timer Complete: ${t.label}`,
           body: 'Countdown finished in Mult-eClass.',
           at: new Date(endAt),
+          vibrate: t.vibrateOnComplete ?? true,
         });
         return { ...t, remainingSec: rem, running: true, startedAt: now, endAt, completed: false };
       })
@@ -606,7 +655,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   }, []);
 
-  const addTimer = useCallback((label: string, durationSec: number) => {
+  const addTimer = useCallback((label: string, durationSec: number, vibrateOnComplete = true) => {
     const cleanLabel = sanitizeShortLabel(label) || 'Custom Timer';
     const sec = clampInt(durationSec, 5, 86400, 60);
     setTimers((prev) => [
@@ -619,9 +668,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         startedAt: null,
         endAt: null,
         completed: false,
+        vibrateOnComplete,
       },
       ...prev,
     ]);
+  }, []);
+
+  const toggleTimerBuzz = useCallback((id: string) => {
+    if (settingsRef.current.hapticsEnabled) triggerHaptic('light');
+    setTimers((prev) =>
+      prev.map((t) => {
+        if (t.id !== id) return t;
+        const nextBuzz = !(t.vibrateOnComplete ?? true);
+        if (t.running && t.endAt) {
+          const notifId = Math.abs(
+            Array.from(t.id).reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 7)
+          ) % 800000 + 1000;
+          scheduleNativeNotification({
+            id: notifId,
+            title: `Timer Complete: ${t.label}`,
+            body: 'Countdown finished in Mult-eClass.',
+            at: new Date(t.endAt),
+            vibrate: nextBuzz,
+          });
+        }
+        return { ...t, vibrateOnComplete: nextBuzz };
+      })
+    );
   }, []);
 
   const deleteTimer = useCallback((id: string) => {
@@ -860,12 +933,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Notes actions
   const saveNote = useCallback((note: NoteEntry) => {
+    const cleanDrawing = note.drawing
+      ? {
+          width: clampInt(note.drawing.width, 400, 4800, 1200),
+          height: clampInt(note.drawing.height, 300, 3600, 900),
+          strokes: Array.isArray(note.drawing.strokes)
+            ? note.drawing.strokes.slice(-500).map((s) => ({
+                id: sanitizeShortLabel(s.id, 40) || makeId('stk'),
+                tool: s.tool === 'eraser' ? ('eraser' as const) : ('pen' as const),
+                color: /^#[0-9a-fA-F]{3,8}$/.test(s.color) ? s.color : '#ffffff',
+                size: clampInt(s.size, 1, 80, 4),
+                points: Array.isArray(s.points)
+                  ? s.points
+                      .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+                      .slice(0, 2000)
+                      .map((p) => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }))
+                  : [],
+              }))
+            : [],
+        }
+      : undefined;
+
     const clean: NoteEntry = {
       ...note,
       title: sanitizeShortLabel(note.title, 100) || 'Untitled Note',
       folder: sanitizeShortLabel(note.folder, 40) || 'Campaign',
       tags: note.tags.map((t) => sanitizeShortLabel(t, 24)).filter(Boolean).slice(0, 8),
       content: sanitizeText(note.content, 40000),
+      kind: note.kind === 'quick' || note.kind === 'drawing' ? note.kind : 'normal',
+      drawing: cleanDrawing,
       updatedAt: Date.now(),
     };
     setNotes((prev) => {
@@ -924,10 +1020,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateSettings,
         togglePinTool,
         resetSettings,
+        increaseUiScale,
+        decreaseUiScale,
+        toggleKeepScreenAwake,
         timers,
         startOrToggleTimer,
         resetTimer,
         addTimer,
+        toggleTimerBuzz,
         deleteTimer,
         runningTimersCount,
         alarms,

@@ -33,7 +33,7 @@ export const PinnedDock: React.FC<PinnedDockProps> = ({ landscapeMode = false })
     openTool(id, 2);
   };
 
-  // Landscape Mode: compact collapsible side bar on the right edge
+  // Landscape Mode: compact collapsible side bar on the left edge
   if (landscapeMode) {
     const collapsed = settings.landscapeDockCollapsed;
     const toggleCollapsed = () =>
@@ -44,7 +44,7 @@ export const PinnedDock: React.FC<PinnedDockProps> = ({ landscapeMode = false })
         <nav
           aria-label="Pinned tools dock"
           data-dock-mode="landscape-collapsed"
-          className="shrink-0 h-full w-[22px] bg-surface/90 backdrop-blur-md border-l border-border flex flex-col items-center justify-center z-30"
+          className="shrink-0 h-full w-[22px] bg-surface/90 backdrop-blur-md border-r border-border flex flex-col items-center justify-center z-30"
         >
           <button
             onClick={toggleCollapsed}
@@ -52,8 +52,8 @@ export const PinnedDock: React.FC<PinnedDockProps> = ({ landscapeMode = false })
             title="Expand pinned tools"
             className="w-full h-full flex flex-col items-center justify-center gap-1 text-primary hover:bg-primary/10 transition relative"
           >
-            <ChevronLeft className="w-3.5 h-3.5" />
-            <Pin className="w-2.5 h-2.5 text-muted" />
+            <ChevronRight className="w-[14px] h-[14px]" />
+            <Pin className="w-[10px] h-[10px] text-muted" />
             {runningTimersCount > 0 && settings.pinnedTools.includes('timers') && (
               <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
             )}
@@ -66,7 +66,7 @@ export const PinnedDock: React.FC<PinnedDockProps> = ({ landscapeMode = false })
       <nav
         aria-label="Pinned tools dock"
         data-dock-mode="landscape-expanded"
-        className="shrink-0 h-full w-[50px] bg-surface/95 backdrop-blur-md border-l border-border py-1 px-1 flex flex-col items-center gap-1 overflow-y-auto z-30"
+        className="shrink-0 h-full w-[50px] bg-surface/95 backdrop-blur-md border-r border-border py-1 px-1 flex flex-col items-center gap-1 overflow-y-auto z-30"
       >
         <button
           onClick={toggleCollapsed}
@@ -74,8 +74,8 @@ export const PinnedDock: React.FC<PinnedDockProps> = ({ landscapeMode = false })
           title="Collapse pinned tools"
           className="w-full py-1 rounded-md bg-surface-2/80 border border-border hover:border-primary flex items-center justify-center gap-0.5 text-primary shrink-0 transition"
         >
-          <Pin className="w-2.5 h-2.5" />
-          <ChevronRight className="w-3 h-3" />
+          <ChevronLeft className="w-[12px] h-[12px]" />
+          <Pin className="w-[10px] h-[10px]" />
         </button>
 
         {settings.pinnedTools.map((id) => {
@@ -87,7 +87,7 @@ export const PinnedDock: React.FC<PinnedDockProps> = ({ landscapeMode = false })
             <button
               key={id}
               onClick={() => handleClick(id)}
-              className={`relative w-10 py-1 rounded-lg border flex flex-col items-center justify-center transition shrink-0 ${
+              className={`relative w-[40px] py-1 rounded-lg border flex flex-col items-center justify-center transition shrink-0 ${
                 isPrimary
                   ? 'neon-pill-active'
                   : isSecondary
@@ -96,12 +96,18 @@ export const PinnedDock: React.FC<PinnedDockProps> = ({ landscapeMode = false })
               }`}
               title={meta.name}
             >
-              <ToolIcon name={meta.icon} className="w-3.5 h-3.5 shrink-0" />
-              <span className="text-[8px] font-medium leading-tight mt-0.5 truncate max-w-[38px]">
+              <ToolIcon name={meta.icon} className="w-[14px] h-[14px] shrink-0" />
+              <span
+                className="font-medium leading-tight mt-0.5 truncate max-w-[38px]"
+                style={{ fontSize: '8px' }}
+              >
                 {meta.shortName}
               </span>
               {id === 'timers' && runningTimersCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-success text-[8px] font-bold text-black flex items-center justify-center">
+                <span
+                  className="absolute -top-1 -right-1 w-[14px] h-[14px] rounded-full bg-success font-bold text-black flex items-center justify-center"
+                  style={{ fontSize: '8px' }}
+                >
                   {runningTimersCount}
                 </span>
               )}

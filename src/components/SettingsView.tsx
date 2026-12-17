@@ -13,12 +13,14 @@ import {
   RotateCcw,
   ShieldCheck,
   Sliders,
+  Sun,
   Upload,
 } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import { THEMES } from '../themes/themes';
 import { TOOL_MAP } from '../state/toolRegistry';
 import { DockPosition, ToolId } from '../types/app';
+import { UI_SCALE_MAX, UI_SCALE_MIN } from '../services/displayMode';
 import { ToolIcon } from './ToolIcon';
 import { runRuntimeSecurityChecks, SecurityCheckResult } from '../services/security';
 import { exportAllLocalData, importAllLocalData } from '../services/storage';
@@ -36,9 +38,9 @@ const DOCK_OPTIONS: { id: DockPosition; label: string }[] = [
 
 const SCALE_PRESETS: { value: number; label: string }[] = [
   { value: 80, label: 'XS 80%' },
-  { value: 90, label: 'S 90%' },
   { value: 100, label: 'M 100%' },
-  { value: 115, label: 'L 115%' },
+  { value: 120, label: 'L 120%' },
+  { value: 140, label: 'XL 140%' },
 ];
 
 export const SettingsView: React.FC = () => {
@@ -163,6 +165,25 @@ export const SettingsView: React.FC = () => {
           />
         </label>
 
+        <label className="flex items-start justify-between gap-3 p-2.5 rounded-lg bg-bg/60 border border-border cursor-pointer hover:border-primary/60 transition">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-text">
+              <Sun className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              Keep Screen Awake
+            </div>
+            <div className="text-[10px] text-muted mt-0.5">
+              Prevents the display from sleeping during tabletop sessions (also toggleable from the side bar).
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            aria-label="Keep Screen Awake setting"
+            checked={settings.keepScreenAwake}
+            onChange={(e) => updateSettings({ keepScreenAwake: e.target.checked })}
+            className="mt-0.5 accent-[var(--primary)] w-4 h-4 shrink-0"
+          />
+        </label>
+
         <div className="p-2.5 rounded-lg bg-bg/60 border border-border space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-text">
@@ -178,8 +199,8 @@ export const SettingsView: React.FC = () => {
           </div>
           <input
             type="range"
-            min={75}
-            max={120}
+            min={UI_SCALE_MIN}
+            max={UI_SCALE_MAX}
             step={5}
             aria-label="Tool and UI size scale"
             value={settings.toolScale}
