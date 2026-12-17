@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { FileText, Pin, Plus, Search, Trash2, ArrowLeft } from 'lucide-react';
-import { useApp } from '../state/AppContext';
+import { useApp, useBackHandler } from '../state/AppContext';
 import { NoteEntry } from '../types/app';
 
 const FOLDERS = ['All', 'Campaign', 'NPCs', 'Locations', 'Combat', 'Teaching'];
@@ -8,6 +8,8 @@ const FOLDERS = ['All', 'Campaign', 'NPCs', 'Locations', 'Combat', 'Teaching'];
 export const NotesTool: React.FC = () => {
   const { notes, saveNote, deleteNote } = useApp();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useBackHandler(selectedId !== null, () => setSelectedId(null));
   const [folderFilter, setFolderFilter] = useState('All');
   const [search, setSearch] = useState('');
 

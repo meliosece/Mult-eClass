@@ -122,4 +122,8 @@ export interface AppSettings {
   splitDirection: SplitDirection;
   hapticsEnabled: boolean;
   soundAlertsEnabled: boolean;
+  landscapeFullscreen: boolean;
+  toolScale: number; // 75 - 120 (%)
+  hideToolDescriptions: boolean;
+  landscapeDockCollapsed: boolean;
 }

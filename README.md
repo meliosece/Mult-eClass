@@ -17,9 +17,11 @@
   - **Arcane Gold** (Gold, Ruby & Obsidian)
   - **Ghost Chrome** (Arctic Cyan & Slate)
   - **Daylight Minimal** (High-contrast light mode for bright classrooms/tables)
-- **Compact Home Tool Grid**: 18 compact neon tool tiles (configurable 3-column or 4-column grid), reorderable and individually toggleable in Settings.
-- **Configurable Pinned Tools Dock**: Pin favorite tools for instant switching without returning Home — dockable at **Bottom Bar**, **Top Banner**, **Left Sidebar**, **Right Sidebar**, **Floating Side Boxes**, or **Hidden**.
-- **Split-Screen Multi-Tool Workspace**: Open two tools simultaneously (Top/Bottom or Side-by-Side) with instant pane selectors and swap button (e.g., Initiative Tracker + Spells or Bestiary + Dice Roller).
+- **Compact Home Tool Grid**: 18 compact neon tool tiles (configurable 3-column or 4-column grid in portrait, dense shorter cards in landscape), reorderable, scalable (`75%–120%`), with an option to hide descriptions (icon + name only) and individually toggleable in Settings.
+- **Adaptive Landscape Mode & Edge-to-Edge Full-Screen**: Automatically switches to a side icon rail (Home, Quick Search popover, Split-Screen, Settings — no top bars), a collapsible right-edge Pinned Tools sidebar, Left/Right split-screen, and an optional full-screen landscape setting that extends across Android system bars and display cutouts.
+- **Phone Back Button History**: Hardware/gesture Back steps back one page level at a time across tool detail views, modals, previously visited or swapped tools, split-screen states, Settings, and Home.
+- **Configurable Pinned Tools Dock**: Pin favorite tools for instant switching without returning Home — dockable at **Bottom Bar**, **Top Banner**, **Left Sidebar**, **Right Sidebar**, **Floating Side Boxes**, or **Hidden** (and automatically a collapsible side bar in landscape unless Hidden).
+- **Split-Screen Multi-Tool Workspace**: Open two tools simultaneously (Top/Bottom or Side-by-Side in portrait, automatically Left/Right in landscape) with instant pane selectors and swap button (e.g., Initiative Tracker + Spells or Bestiary + Dice Roller).
 
 ### 2. All 18 Built-in Offline Tools
 1. **Initiative Tracker** — Preset creatures from the 5e14 Bestiary (with x1–x4 multi-spawn & auto-rolled DEX initiative), saved Party Presets, quick-add combatants (Init, HP, AC, Conditions), round/turn tracker, and **pressable HP pill** opening a Damage/Heal/Temp-HP dialog that automatically accumulates **Total Damage Taken** alongside **Remaining HP**.
@@ -79,7 +81,7 @@ Designed strictly for **personal offline use**:
 
 ## Building & Installing the Android APK
 
-Pre-built APK ready for Google Drive upload & sideloading is saved under `releases/Mult-eClass-v1.0.apk`.
+See [CHANGELOG.md](CHANGELOG.md) for release notes and version management commands (`npm run version:bump`, `npm run version:sync`). Running `python scripts/build_apk.py` locally (with `MULTECLASS_KEY_PASS` set for your personal keystore) outputs a signed APK at `releases/Mult-eClass-v<version>.apk`; GitHub Actions also builds an installable debug APK artifact on every push and `v*` tag.
 
 To rebuild locally:
 ```bash
@@ -92,7 +94,7 @@ python scripts/build_apk.py
 ```
 
 ### Installing on Android
-1. Upload `releases/Mult-eClass-v1.0.apk` to your Google Drive.
+1. Upload the built APK (e.g. `releases/Mult-eClass-v1.1.1.apk` or the GitHub Actions artifact) to your Google Drive.
 2. Open Google Drive on your Android phone and download the APK.
 3. Tap the downloaded APK and allow **"Install unknown apps"** for Drive/Files when prompted.
 4. Launch **Mult-eClass** — grant Notification permission if you want Real-Life Alarms and background Timer alerts!

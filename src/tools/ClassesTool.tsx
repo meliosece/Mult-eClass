@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Search, ShieldAlert } from 'lucide-react';
 import { dataLoader } from '../services/dataLoader';
 import { ClassEntry, SubclassEntry } from '../types/dnd';
+import { useBackHandler } from '../state/AppContext';
 
 export const ClassesTool: React.FC = () => {
   const [classes, setClasses] = useState<ClassEntry[]>([]);
@@ -9,6 +10,15 @@ export const ClassesTool: React.FC = () => {
   const [selectedSub, setSelectedSub] = useState<SubclassEntry | null>(null);
   const [tab, setTab] = useState<'overview' | 'features' | 'subclasses'>('overview');
   const [subSearch, setSubSearch] = useState('');
+
+  useBackHandler(selectedClass !== null, () => {
+    if (selectedSub !== null) {
+      setSelectedSub(null);
+    } else {
+      setSelectedClass(null);
+      setSubSearch('');
+    }
+  });
 
   useEffect(() => {
     dataLoader.classes().then(setClasses);

@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
 import {
   AppSettings,
   Combatant,
@@ -11,7 +13,7 @@ import {
   ToolId,
 } from '../types/app';
 import { MonsterEntry } from '../types/dnd';
-import { applyTheme } from '../themes/themes';
+import { THEMES, applyTheme } from '../themes/themes';
 import { DEFAULT_TOOL_ORDER } from './toolRegistry';
 import { loadState, saveState } from '../services/storage';
 import {
@@ -22,6 +24,8 @@ import {
   triggerImmediateAlert,
 } from '../services/notifications';
 import { clampInt, sanitizeShortLabel, sanitizeText } from '../services/security';
+import { useLandscape } from '../hooks/useLandscape';
+import { applyUiScale, syncDisplayMode } from '../services/displayMode';
 
 const DEFAULT_SETTINGS: AppSettings = {
   theme: 'purple-red',
@@ -33,6 +37,10 @@ const DEFAULT_SETTINGS: AppSettings = {
   splitDirection: 'vertical',
   hapticsEnabled: true,
   soundAlertsEnabled: true,
+  landscapeFullscreen: true,
+  toolScale: 100,
+  hideToolDescriptions: false,
+  landscapeDockCollapsed: false,
 };
 
 const DEFAULT_TIMERS: CountdownTimer[] = [
@@ -85,15 +93,27 @@ export interface ActiveAlertToast {
   body: string;
 }
 
-interface AppContextValue {
-  // Navigation & Split screen
+interface NavSnapshot {
   activeTool: ToolId | 'home' | 'settings';
   secondaryTool: ToolId | null;
   splitEnabled: boolean;
+}
+
+interface AppContextValue {
+  // Navigation, Landscape & Split screen
+  activeTool: ToolId | 'home' | 'settings';
+  secondaryTool: ToolId | null;
+  splitEnabled: boolean;
+  isLandscape: boolean;
+  homeSearchQuery: string;
+  setHomeSearchQuery: (q: string) => void;
   openTool: (tool: ToolId | 'home' | 'settings', pane?: 1 | 2) => void;
   toggleSplit: () => void;
   setSecondaryTool: (tool: ToolId | null) => void;
   swapSplitPanes: () => void;
+  goBack: () => boolean;
+  canGoBack: boolean;
+  registerBackHandler: (handler: () => boolean) => () => void;
 
   // Settings
   settings: AppSettings;
@@ -191,6 +211,54 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeTool, setActiveTool] = useState<ToolId | 'home' | 'settings'>('home');
   const [secondaryTool, setSecondaryTool] = useState<ToolId | null>('dice');
   const [splitEnabled, setSplitEnabled] = useState(false);
+  const [homeSearchQuery, setHomeSearchQuery] = useState('');
+  const [canGoBack, setCanGoBack] = useState(false);
+
+  const isLandscape = useLandscape();
+
+  const navStateRef = useRef<NavSnapshot>({
+    activeTool: 'home',
+    secondaryTool: 'dice',
+    splitEnabled: false,
+  });
+  navStateRef.current = { activeTool, secondaryTool, splitEnabled };
+
+  const navHistoryRef = useRef<NavSnapshot[]>([]);
+  const backHandlersRef = useRef<Array<{ id: number; handler: () => boolean }>>([]);
+  const nextBackHandlerIdRef = useRef(1);
+
+  const pushHistory = useCallback((snapshot: NavSnapshot) => {
+    const stack = navHistoryRef.current;
+    const top = stack[stack.length - 1];
+    if (
+      top &&
+      top.activeTool === snapshot.activeTool &&
+      top.secondaryTool === snapshot.secondaryTool &&
+      top.splitEnabled === snapshot.splitEnabled
+    ) {
+      return;
+    }
+    stack.push(snapshot);
+    if (stack.length > 50) {
+      stack.shift();
+    }
+    setCanGoBack(true);
+    if (!Capacitor.isNativePlatform() && typeof window !== 'undefined' && window.history?.pushState) {
+      try {
+        window.history.pushState({ multeclassNav: stack.length }, '');
+      } catch {
+        // ignore in restricted environments
+      }
+    }
+  }, []);
+
+  const registerBackHandler = useCallback((handler: () => boolean) => {
+    const id = nextBackHandlerIdRef.current++;
+    backHandlersRef.current.push({ id, handler });
+    return () => {
+      backHandlersRef.current = backHandlersRef.current.filter((entry) => entry.id !== id);
+    };
+  }, []);
 
   const [timers, setTimers] = useState<CountdownTimer[]>(() => loadState('timers', DEFAULT_TIMERS));
   const [alarms, setAlarms] = useState<RealLifeAlarm[]>(() => loadState('alarms', []));
@@ -215,11 +283,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const dismissToast = useCallback(() => setToast(null), []);
 
-  // Init theme & notifications
+  // Init theme, UI scale, display mode & notifications
   useEffect(() => {
     applyTheme(settings.theme);
+    applyUiScale(settings.toolScale);
     saveState('settings', settings);
   }, [settings]);
+
+  useEffect(() => {
+    const activeTheme = THEMES.find((t) => t.id === settings.theme) ?? THEMES[0];
+    syncDisplayMode({
+      fullscreen: isLandscape && settings.landscapeFullscreen,
+      isLandscape,
+      backgroundColor: activeTheme.vars['--surface'] ?? '#07060d',
+      isLight: Boolean(activeTheme.isLight),
+    });
+  }, [isLandscape, settings.landscapeFullscreen, settings.theme]);
 
   useEffect(() => {
     initNotifications();
@@ -332,38 +411,160 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const openTool = useCallback(
     (tool: ToolId | 'home' | 'settings', pane: 1 | 2 = 1) => {
       if (settingsRef.current.hapticsEnabled) triggerHaptic('light');
+      const cur = navStateRef.current;
+
       if (pane === 2 && tool !== 'home' && tool !== 'settings') {
+        const nextPrimary: ToolId =
+          cur.activeTool === 'home' || cur.activeTool === 'settings'
+            ? tool === 'initiative'
+              ? 'dice'
+              : 'initiative'
+            : cur.activeTool;
+        if (cur.splitEnabled && cur.secondaryTool === tool && cur.activeTool === nextPrimary) {
+          return;
+        }
+        pushHistory(cur);
+        setActiveTool(nextPrimary);
         setSecondaryTool(tool);
         setSplitEnabled(true);
         return;
       }
+
+      if (tool === 'home') {
+        if (cur.activeTool === 'home' && !cur.splitEnabled) return;
+        navHistoryRef.current = [];
+        setCanGoBack(false);
+        setActiveTool('home');
+        setSplitEnabled(false);
+        return;
+      }
+
+      const nextSplit = tool === 'settings' ? false : cur.splitEnabled;
+      if (cur.activeTool === tool && cur.splitEnabled === nextSplit) {
+        return;
+      }
+      pushHistory(cur);
       setActiveTool(tool);
-      if (tool === 'home' || tool === 'settings') {
+      if (tool === 'settings') {
         setSplitEnabled(false);
       }
     },
-    []
+    [pushHistory]
   );
 
   const toggleSplit = useCallback(() => {
-    setSplitEnabled((prev) => {
-      const next = !prev;
-      if (next && (activeTool === 'home' || activeTool === 'settings')) {
-        setActiveTool('initiative');
+    const cur = navStateRef.current;
+    pushHistory(cur);
+    const next = !cur.splitEnabled;
+    if (next && (cur.activeTool === 'home' || cur.activeTool === 'settings')) {
+      setActiveTool('initiative');
+    }
+    if (next && !cur.secondaryTool) {
+      setSecondaryTool('dice');
+    }
+    setSplitEnabled(next);
+  }, [pushHistory]);
+
+  const setSecondaryToolWithHistory = useCallback(
+    (tool: ToolId | null) => {
+      const cur = navStateRef.current;
+      if (tool === cur.secondaryTool) return;
+      if (cur.splitEnabled) {
+        pushHistory(cur);
       }
-      if (next && !secondaryTool) {
-        setSecondaryTool('dice');
-      }
-      return next;
-    });
-  }, [activeTool, secondaryTool]);
+      setSecondaryTool(tool);
+    },
+    [pushHistory]
+  );
 
   const swapSplitPanes = useCallback(() => {
-    if (activeTool === 'home' || activeTool === 'settings' || !secondaryTool) return;
-    const prevPrimary = activeTool;
-    setActiveTool(secondaryTool);
-    setSecondaryTool(prevPrimary);
-  }, [activeTool, secondaryTool]);
+    const cur = navStateRef.current;
+    if (cur.activeTool === 'home' || cur.activeTool === 'settings' || !cur.secondaryTool) return;
+    if (cur.activeTool === cur.secondaryTool) return;
+    pushHistory(cur);
+    setActiveTool(cur.secondaryTool);
+    setSecondaryTool(cur.activeTool);
+  }, [pushHistory]);
+
+  const goBack = useCallback((): boolean => {
+    // 1. Check LIFO modal / overlay / tool detail-view back handlers first
+    const handlers = [...backHandlersRef.current].reverse();
+    for (const entry of handlers) {
+      if (entry.handler()) {
+        if (settingsRef.current.hapticsEnabled) triggerHaptic('light');
+        return true;
+      }
+    }
+
+    // 2. Pop previous navigation snapshot (previous tool, split state, or Home)
+    const prev = navHistoryRef.current.pop();
+    if (prev) {
+      if (settingsRef.current.hapticsEnabled) triggerHaptic('light');
+      setActiveTool(prev.activeTool);
+      setSecondaryTool(prev.secondaryTool);
+      setSplitEnabled(prev.splitEnabled);
+      setCanGoBack(navHistoryRef.current.length > 0);
+      return true;
+    }
+
+    // 3. Fallback: if split is active or not on Home, step back cleanly to single pane / Home
+    const cur = navStateRef.current;
+    if (cur.splitEnabled) {
+      if (settingsRef.current.hapticsEnabled) triggerHaptic('light');
+      setSplitEnabled(false);
+      setCanGoBack(false);
+      return true;
+    }
+    if (cur.activeTool !== 'home') {
+      if (settingsRef.current.hapticsEnabled) triggerHaptic('light');
+      setActiveTool('home');
+      setCanGoBack(false);
+      return true;
+    }
+
+    setCanGoBack(false);
+    return false;
+  }, []);
+
+  // Wire up Android hardware/gesture back button (Capacitor App) and Web popstate
+  useEffect(() => {
+    const onPopState = () => {
+      goBack();
+    };
+    window.addEventListener('popstate', onPopState);
+
+    let removed = false;
+    let listenerHandle: { remove: () => Promise<void> } | null = null;
+
+    if (Capacitor.isNativePlatform()) {
+      CapacitorApp.addListener('backButton', () => {
+        const handled = goBack();
+        if (!handled) {
+          CapacitorApp.minimizeApp().catch(() => {
+            CapacitorApp.exitApp().catch(() => {});
+          });
+        }
+      })
+        .then((handle) => {
+          if (removed) {
+            handle.remove().catch(() => {});
+          } else {
+            listenerHandle = handle;
+          }
+        })
+        .catch(() => {
+          // ignore if App plugin unavailable
+        });
+    }
+
+    return () => {
+      removed = true;
+      window.removeEventListener('popstate', onPopState);
+      if (listenerHandle) {
+        listenerHandle.remove().catch(() => {});
+      }
+    };
+  }, [goBack]);
 
   // Timer actions
   const startOrToggleTimer = useCallback((id: string) => {
@@ -709,10 +910,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activeTool,
         secondaryTool,
         splitEnabled,
+        isLandscape,
+        homeSearchQuery,
+        setHomeSearchQuery,
         openTool,
         toggleSplit,
-        setSecondaryTool,
+        setSecondaryTool: setSecondaryToolWithHistory,
         swapSplitPanes,
+        goBack,
+        canGoBack,
+        registerBackHandler,
         settings,
         updateSettings,
         togglePinTool,
@@ -770,4 +977,22 @@ export function useApp(): AppContextValue {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error('useApp must be used inside AppProvider');
   return ctx;
+}
+
+/**
+ * Registers a LIFO back-button handler while `active` is true (e.g., for detail views,
+ * drawers, or modals) so the phone Back button closes one page level cleanly.
+ */
+export function useBackHandler(active: boolean, onBack: () => void): void {
+  const { registerBackHandler } = useApp();
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+
+  useEffect(() => {
+    if (!active) return;
+    return registerBackHandler(() => {
+      onBackRef.current();
+      return true;
+    });
+  }, [active, registerBackHandler]);
 }

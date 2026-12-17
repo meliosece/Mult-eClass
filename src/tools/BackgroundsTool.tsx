@@ -2,11 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookUser, Search } from 'lucide-react';
 import { dataLoader } from '../services/dataLoader';
 import { BackgroundEntry } from '../types/dnd';
+import { useBackHandler } from '../state/AppContext';
 
 export const BackgroundsTool: React.FC = () => {
   const [items, setItems] = useState<BackgroundEntry[]>([]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<BackgroundEntry | null>(null);
+
+  useBackHandler(selected !== null, () => setSelected(null));
 
   useEffect(() => {
     dataLoader.backgrounds().then(setItems);

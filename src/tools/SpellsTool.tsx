@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Bookmark, Search, Sparkles } from 'lucide-react';
 import { dataLoader } from '../services/dataLoader';
 import { Spell } from '../types/dnd';
-import { useApp } from '../state/AppContext';
+import { useApp, useBackHandler } from '../state/AppContext';
 
 const CLASSES = ['All', 'Artificer', 'Bard', 'Cleric', 'Druid', 'Paladin', 'Ranger', 'Sorcerer', 'Warlock', 'Wizard'];
 const SCHOOLS = ['All', 'Abjuration', 'Conjuration', 'Divination', 'Enchantment', 'Evocation', 'Illusion', 'Necromancy', 'Transmutation'];
@@ -19,6 +19,8 @@ export const SpellsTool: React.FC = () => {
   const [onlyRitual, setOnlyRitual] = useState(false);
   const [onlyFav, setOnlyFav] = useState(false);
   const [selected, setSelected] = useState<Spell | null>(null);
+
+  useBackHandler(selected !== null, () => setSelected(null));
 
   useEffect(() => {
     dataLoader.spells().then((list) => {

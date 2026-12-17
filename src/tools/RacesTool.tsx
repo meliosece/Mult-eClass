@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Search, Users } from 'lucide-react';
 import { dataLoader } from '../services/dataLoader';
 import { RaceEntry } from '../types/dnd';
+import { useBackHandler } from '../state/AppContext';
 
 const CATS = ['All', 'Core Lineage', 'Sourcebook Variant', 'Unearthed Arcana', 'Partnered / Homebrew'];
 
@@ -10,6 +11,8 @@ export const RacesTool: React.FC = () => {
   const [search, setSearch] = useState('');
   const [cat, setCat] = useState('Core Lineage');
   const [selected, setSelected] = useState<RaceEntry | null>(null);
+
+  useBackHandler(selected !== null, () => setSelected(null));
 
   useEffect(() => {
     dataLoader.races().then(setRaces);

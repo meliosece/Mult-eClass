@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Award, Bookmark, Search } from 'lucide-react';
 import { dataLoader } from '../services/dataLoader';
 import { FeatEntry } from '../types/dnd';
-import { useApp } from '../state/AppContext';
+import { useApp, useBackHandler } from '../state/AppContext';
 
 export const FeatsTool: React.FC = () => {
   const { bookmarks, toggleBookmark } = useApp();
@@ -10,6 +10,8 @@ export const FeatsTool: React.FC = () => {
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'official' | 'none-prereq' | 'saved'>('official');
   const [selected, setSelected] = useState<FeatEntry | null>(null);
+
+  useBackHandler(selected !== null, () => setSelected(null));
 
   useEffect(() => {
     dataLoader.feats().then(setFeats);

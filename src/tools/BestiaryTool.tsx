@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, PlusCircle, Search, Skull } from 'lucide-react';
 import { dataLoader } from '../services/dataLoader';
 import { MonsterEntry } from '../types/dnd';
-import { useApp } from '../state/AppContext';
+import { useApp, useBackHandler } from '../state/AppContext';
 
 function mod(score: number): string {
   const m = Math.floor((score - 10) / 2);
@@ -16,6 +16,8 @@ export const BestiaryTool: React.FC = () => {
   const [crBand, setCrBand] = useState<'all' | 'low' | 'mid' | 'high' | 'epic'>('all');
   const [typeFilter, setTypeFilter] = useState('All');
   const [selected, setSelected] = useState<MonsterEntry | null>(null);
+
+  useBackHandler(selected !== null, () => setSelected(null));
 
   useEffect(() => {
     dataLoader.bestiary().then(setMonsters);

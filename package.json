@@ -1,7 +1,7 @@
 {
   "name": "mult-eclass",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.1",
   "description": "Offline-first minimalist cyberpunk neon D&D 5e14 toolkit for players, DMs, and teaching.",
   "type": "module",
   "scripts": {
@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "audit:security": "node scripts/security-check.mjs",
+    "version:sync": "node scripts/version.mjs sync",
+    "version:bump": "node scripts/version.mjs bump",
     "cap:sync": "npx cap sync android",
     "android:build": "npm run build && npm run cap:sync"
   },

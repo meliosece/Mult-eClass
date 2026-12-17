@@ -14,7 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useApp } from '../state/AppContext';
+import { useApp, useBackHandler } from '../state/AppContext';
 import { CONDITIONS_5E14 } from '../state/toolRegistry';
 import { dataLoader } from '../services/dataLoader';
 import { MonsterEntry } from '../types/dnd';
@@ -62,6 +62,17 @@ export const InitiativeTool: React.FC = () => {
 
   // Condition modal state
   const [condDialogId, setCondDialogId] = useState<string | null>(null);
+
+  useBackHandler(hpDialogTarget !== null || condDialogId !== null || panel !== 'none', () => {
+    if (hpDialogTarget !== null) {
+      setHpDialogTarget(null);
+      setHpAmount('');
+    } else if (condDialogId !== null) {
+      setCondDialogId(null);
+    } else if (panel !== 'none') {
+      setPanel('none');
+    }
+  });
 
   useEffect(() => {
     if (panel === 'creatures' && monsters.length === 0) {

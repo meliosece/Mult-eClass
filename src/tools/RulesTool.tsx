@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, Search } from 'lucide-react';
 import { CONDITIONS_5E14 } from '../state/toolRegistry';
 import { dataLoader } from '../services/dataLoader';
 import { ExtraEntry } from '../types/dnd';
+import { useBackHandler } from '../state/AppContext';
 
 const COMBAT_ACTIONS = [
   { name: 'Attack', desc: 'Make 1 melee or ranged weapon attack (or more with Extra Attack). Includes Grapple & Shove.' },
@@ -31,6 +32,8 @@ export const RulesTool: React.FC = () => {
   const [search, setSearch] = useState('');
   const [cat, setCat] = useState('All');
   const [selectedExtra, setSelectedExtra] = useState<ExtraEntry | null>(null);
+
+  useBackHandler(selectedExtra !== null, () => setSelectedExtra(null));
   const [strScore, setStrScore] = useState(14);
 
   useEffect(() => {

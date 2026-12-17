@@ -1,11 +1,12 @@
 """
 Compiles, zipaligns, signs (with a local non-repo personal keystore), and verifies
 the Mult-eClass Android Release APK, placing the ready-to-upload APK at:
-  releases/Mult-eClass-v1.0.apk
+  releases/Mult-eClass-v<version>.apk
 Also checks for connected Android devices via adb.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -85,15 +86,17 @@ def main() -> None:
         )
 
     # 3. Zipalign & Sign with apksigner
+    pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    app_version = pkg.get("version", "1.0.0")
     RELEASES_DIR.mkdir(parents=True, exist_ok=True)
     aligned_apk = RELEASES_DIR / "Mult-eClass-aligned.apk"
-    final_apk = RELEASES_DIR / "Mult-eClass-v1.0.apk"
+    final_apk = RELEASES_DIR / f"Mult-eClass-v{app_version}.apk"
     if aligned_apk.exists():
         aligned_apk.unlink()
     if final_apk.exists():
         final_apk.unlink()
 
-    print("\n3) Zipaligning and signing APK (v1 + v2 + v3 schemes)...")
+    print(f"\n3) Zipaligning and signing APK v{app_version} (v1 + v2 + v3 schemes)...")
     zipalign = str(build_tools / "zipalign.exe")
     apksigner = str(build_tools / "apksigner.bat")
     run([zipalign, "-p", "-f", "-v", "4", str(unsigned_apk), str(aligned_apk)], cwd=ROOT, env=env)
@@ -111,7 +114,7 @@ def main() -> None:
         env=env,
     )
     aligned_apk.unlink(missing_ok=True)
-    idsig = RELEASES_DIR / "Mult-eClass-v1.0.apk.idsig"
+    idsig = RELEASES_DIR / f"Mult-eClass-v{app_version}.apk.idsig"
     idsig.unlink(missing_ok=True)
 
     # 4. Verify signature and dump APK metadata

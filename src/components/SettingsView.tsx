@@ -6,10 +6,13 @@ import {
   Download,
   Eye,
   EyeOff,
+  Maximize2,
+  MonitorSmartphone,
   Palette,
   Pin,
   RotateCcw,
   ShieldCheck,
+  Sliders,
   Upload,
 } from 'lucide-react';
 import { useApp } from '../state/AppContext';
@@ -20,6 +23,7 @@ import { ToolIcon } from './ToolIcon';
 import { runRuntimeSecurityChecks, SecurityCheckResult } from '../services/security';
 import { exportAllLocalData, importAllLocalData } from '../services/storage';
 import { dataLoader } from '../services/dataLoader';
+import { APP_VERSION_TAG } from '../version';
 
 const DOCK_OPTIONS: { id: DockPosition; label: string }[] = [
   { id: 'bottom', label: 'Bottom Bar' },
@@ -30,8 +34,15 @@ const DOCK_OPTIONS: { id: DockPosition; label: string }[] = [
   { id: 'hidden', label: 'Hidden' },
 ];
 
+const SCALE_PRESETS: { value: number; label: string }[] = [
+  { value: 80, label: 'XS 80%' },
+  { value: 90, label: 'S 90%' },
+  { value: 100, label: 'M 100%' },
+  { value: 115, label: 'L 115%' },
+];
+
 export const SettingsView: React.FC = () => {
-  const { settings, updateSettings, togglePinTool, resetSettings, showToast } = useApp();
+  const { settings, isLandscape, updateSettings, togglePinTool, resetSettings, showToast } = useApp();
   const [checks, setChecks] = useState<SecurityCheckResult[]>([]);
   const [manifest, setManifest] = useState<Record<string, unknown> | null>(null);
   const [importText, setImportText] = useState('');
@@ -83,18 +94,113 @@ export const SettingsView: React.FC = () => {
 
   return (
     <div className="h-full overflow-y-auto p-3 pb-8 space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold tracking-wide text-text">Settings &amp; Workspace</h2>
-          <p className="text-[11px] text-muted">Customize cyberpunk neon themes, tool order, dock &amp; security</p>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-bold tracking-wide text-text">Settings &amp; Workspace</h2>
+            <span className="px-1.5 py-0.5 rounded-md bg-primary/15 border border-primary/40 text-[10px] font-mono font-bold text-primary">
+              {APP_VERSION_TAG}
+            </span>
+          </div>
+          <p className="text-[11px] text-muted">Customize cyberpunk neon themes, landscape display, tool cards, dock &amp; security</p>
         </div>
         <button
           onClick={resetSettings}
-          className="px-2.5 py-1.5 rounded-lg neon-pill text-xs flex items-center gap-1 hover:border-danger"
+          className="px-2.5 py-1.5 rounded-lg neon-pill text-xs flex items-center gap-1 hover:border-danger shrink-0"
         >
           <RotateCcw className="w-3.5 h-3.5" /> Reset
         </button>
       </div>
+
+      {/* Landscape Mode, Full-Screen & Tool Card Scaling */}
+      <section className="neon-card rounded-xl p-3 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+            <MonitorSmartphone className="w-4 h-4" /> Landscape &amp; Display Sizing
+          </div>
+          {isLandscape && (
+            <span className="px-2 py-0.5 rounded-full bg-success/15 border border-success/40 text-[10px] font-semibold text-success">
+              Landscape Active
+            </span>
+          )}
+        </div>
+
+        <label className="flex items-start justify-between gap-3 p-2.5 rounded-lg bg-bg/60 border border-border cursor-pointer hover:border-primary/60 transition">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-text">
+              <Maximize2 className="w-3.5 h-3.5 text-primary shrink-0" />
+              Full-Screen Landscape (Use Entire Screen)
+            </div>
+            <div className="text-[10px] text-muted mt-0.5">
+              Hides Android system bars and expands across camera notch / cutout edges in landscape so no screen space is left unused.
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            aria-label="Full-Screen Landscape"
+            checked={settings.landscapeFullscreen}
+            onChange={(e) => updateSettings({ landscapeFullscreen: e.target.checked })}
+            className="mt-0.5 accent-[var(--primary)] w-4 h-4 shrink-0"
+          />
+        </label>
+
+        <label className="flex items-start justify-between gap-3 p-2.5 rounded-lg bg-bg/60 border border-border cursor-pointer hover:border-primary/60 transition">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-text">
+              <EyeOff className="w-3.5 h-3.5 text-secondary shrink-0" />
+              Hide Tool Descriptions
+            </div>
+            <div className="text-[10px] text-muted mt-0.5">
+              Keep only the icon and name on Home tool cards so more tools fit cleanly on screen.
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            aria-label="Hide Tool Descriptions"
+            checked={settings.hideToolDescriptions}
+            onChange={(e) => updateSettings({ hideToolDescriptions: e.target.checked })}
+            className="mt-0.5 accent-[var(--primary)] w-4 h-4 shrink-0"
+          />
+        </label>
+
+        <div className="p-2.5 rounded-lg bg-bg/60 border border-border space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-text">
+              <Sliders className="w-3.5 h-3.5 text-primary shrink-0" />
+              Tool &amp; UI Size Scale
+            </div>
+            <span
+              data-testid="tool-scale-value"
+              className="px-2 py-0.5 rounded bg-surface-2 border border-border text-[11px] font-mono font-bold text-primary"
+            >
+              {settings.toolScale}%
+            </span>
+          </div>
+          <input
+            type="range"
+            min={75}
+            max={120}
+            step={5}
+            aria-label="Tool and UI size scale"
+            value={settings.toolScale}
+            onChange={(e) => updateSettings({ toolScale: Number(e.target.value) })}
+            className="w-full neon-range"
+          />
+          <div className="grid grid-cols-4 gap-1.5">
+            {SCALE_PRESETS.map((p) => (
+              <button
+                key={p.value}
+                onClick={() => updateSettings({ toolScale: p.value })}
+                className={`py-1 rounded-lg text-[11px] font-semibold border transition ${
+                  settings.toolScale === p.value ? 'neon-pill-active' : 'neon-pill'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Theme Selector */}
       <section className="neon-card rounded-xl p-3 space-y-2.5">
@@ -139,7 +245,9 @@ export const SettingsView: React.FC = () => {
           Pinned Tools Dock &amp; Split Layout
         </div>
         <div>
-          <div className="text-[11px] text-muted mb-1.5">Pinned Quick-Access Position</div>
+          <div className="text-[11px] text-muted mb-1.5">
+            Pinned Quick-Access Position <span className="text-[10px]">(collapsible side bar in landscape unless Hidden)</span>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
             {DOCK_OPTIONS.map((opt) => (
               <button
@@ -174,7 +282,7 @@ export const SettingsView: React.FC = () => {
           </div>
 
           <div>
-            <div className="text-[11px] text-muted mb-1">Split-Screen Mode</div>
+            <div className="text-[11px] text-muted mb-1">Portrait Split Mode <span className="text-[10px]">(L/R in landscape)</span></div>
             <div className="flex gap-1.5">
               <button
                 onClick={() => updateSettings({ splitDirection: 'vertical' })}

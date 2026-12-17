@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Bookmark, Gem, RefreshCw, Search } from 'lucide-react';
 import { dataLoader } from '../services/dataLoader';
 import { MagicItem } from '../types/dnd';
-import { useApp } from '../state/AppContext';
+import { useApp, useBackHandler } from '../state/AppContext';
 
 const RARITIES = ['All', 'Common', 'Uncommon', 'Rare', 'Very Rare', 'Legendary', 'Artifact', 'Varies'];
 
@@ -22,6 +22,8 @@ export const MagicShopTool: React.FC = () => {
   const [rarity, setRarity] = useState('All');
   const [attuneOnly, setAttuneOnly] = useState<'all' | 'yes' | 'no'>('all');
   const [selected, setSelected] = useState<MagicItem | null>(null);
+
+  useBackHandler(selected !== null, () => setSelected(null));
   const [stockMode, setStockMode] = useState<string | null>(null);
   const [generatedStock, setGeneratedStock] = useState<MagicItem[]>([]);
 
