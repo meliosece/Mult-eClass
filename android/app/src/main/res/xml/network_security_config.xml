@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strict Offline-Only Network Security Policy for Mult-eClass.
+  - Cleartext HTTP is disabled globally.
+  - Zero external system/user Certificate Authorities are trusted so all
+    outbound external HTTPS connections are rejected at the OS TLS layer,
+    while Capacitor's in-process https://localhost asset loader operates locally.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <!-- Intentionally empty: zero external CAs trusted -->
+        </trust-anchors>
+    </base-config>
+</network-security-config>

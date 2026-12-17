@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mult-eClass</string>
+    <string name="title_activity_main">Mult-eClass</string>
+    <string name="package_name">com.meliosece.multeclass</string>
+    <string name="custom_url_scheme">com.meliosece.multeclass</string>
+</resources>
