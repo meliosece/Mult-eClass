@@ -16,7 +16,11 @@ export type ToolId =
   | 'generators'
   | 'notes'
   | 'multiclass'
-  | 'rules';
+  | 'rules'
+  | 'vault'
+  | 'camera'
+  | 'qr-generator'
+  | 'custom-content';
 
 export type ThemeId =
   | 'purple-red'
@@ -136,14 +140,50 @@ export interface DiceMacro {
   formula: string;
 }
 
+export type CustomObjectType =
+  | 'item'
+  | 'creature'
+  | 'spell'
+  | 'feature'
+  | 'ability'
+  | 'note';
+
+export interface CustomObject {
+  id: string;
+  type: CustomObjectType;
+  name: string;
+  description: string;
+  fields: Record<string, string>;
+  tags: string[];
+  createdAt: number;
+  updatedAt: number;
+  source?: 'created' | 'qr-import';
+}
+
+export type VaultCategory = 'character-sheet' | 'map' | 'handout' | 'qr-code' | 'other';
+
+export interface VaultItem {
+  id: string;
+  title: string;
+  category: VaultCategory;
+  notes: string;
+  tags: string[];
+  mimeType: string;
+  createdAt: number;
+  qrPayload?: string;
+  linkedObjectType?: CustomObjectType;
+}
+
 export interface AppSettings {
   theme: ThemeId;
   toolOrder: ToolId[];
+  sortToolsAlphabetically: boolean;
   hiddenTools: ToolId[];
   pinnedTools: ToolId[];
   dockPosition: DockPosition;
   gridColumns: 3 | 4;
   splitDirection: SplitDirection;
+  splitRatio: number; // 20 - 80 (%)
   hapticsEnabled: boolean;
   soundAlertsEnabled: boolean;
   landscapeFullscreen: boolean;

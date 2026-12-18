@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp, useBackHandler } from '../state/AppContext';
-import { TOOL_MAP, TOOLS } from '../state/toolRegistry';
+import { TOOL_MAP, TOOLS, getOrderedToolIds } from '../state/toolRegistry';
 import { ToolId } from '../types/app';
 import { UI_SCALE_MAX, UI_SCALE_MIN } from '../services/displayMode';
 import { HomeGrid } from './HomeGrid';
@@ -35,6 +35,7 @@ export const AppShell: React.FC = () => {
     swapSplitPanes,
     goBack,
     settings,
+    updateSettings,
     increaseUiScale,
     decreaseUiScale,
     toggleKeepScreenAwake,
@@ -44,7 +45,9 @@ export const AppShell: React.FC = () => {
   } = useApp();
 
   const [landscapeSearchOpen, setLandscapeSearchOpen] = useState(false);
+  const [draggingSplit, setDraggingSplit] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
 
   useBackHandler(landscapeSearchOpen, () => setLandscapeSearchOpen(false));
 
@@ -71,7 +74,7 @@ export const AppShell: React.FC = () => {
 
   const quickSearchMatches = useMemo(() => {
     const q = homeSearchQuery.trim().toLowerCase();
-    return settings.toolOrder
+    return getOrderedToolIds(settings)
       .filter((id) => !settings.hiddenTools.includes(id))
       .map((id) => TOOL_MAP[id])
       .filter(Boolean)
@@ -83,7 +86,7 @@ export const AppShell: React.FC = () => {
           t.subtitle.toLowerCase().includes(q) ||
           t.category.toLowerCase().includes(q)
       );
-  }, [settings.toolOrder, settings.hiddenTools, homeSearchQuery]);
+  }, [settings, homeSearchQuery]);
 
   const handleSettingsToggle = () => {
     if (activeTool === 'settings') {
@@ -112,14 +115,58 @@ export const AppShell: React.FC = () => {
 
     // In landscape mode, always split side-by-side (Left & Right)
     const isHorizontal = isLandscape || settings.splitDirection === 'horizontal';
+    const ratio = Math.max(20, Math.min(80, settings.splitRatio ?? 50));
+
+    const updateSplitFromPointer = (clientX: number, clientY: number) => {
+      const box = splitContainerRef.current?.getBoundingClientRect();
+      if (!box) return;
+      const total = isHorizontal ? box.width : box.height;
+      if (total <= 0) return;
+      const offset = isHorizontal ? clientX - box.left : clientY - box.top;
+      const nextPct = Math.max(20, Math.min(80, Math.round((offset / total) * 100)));
+      updateSettings({ splitRatio: nextPct });
+    };
+
+    const handleDividerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setDraggingSplit(true);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore in jsdom
+      }
+      updateSplitFromPointer(e.clientX, e.clientY);
+    };
+
+    const handleDividerPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!draggingSplit) return;
+      updateSplitFromPointer(e.clientX, e.clientY);
+    };
+
+    const handleDividerPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!draggingSplit) return;
+      setDraggingSplit(false);
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore in jsdom
+      }
+    };
+
     return (
       <div
+        ref={splitContainerRef}
         data-testid="split-container"
         data-split-orientation={isHorizontal ? 'horizontal' : 'vertical'}
+        data-split-ratio={ratio}
         className={`h-full w-full flex ${isHorizontal ? 'flex-row' : 'flex-col'} overflow-hidden`}
       >
         {/* Pane 1 (Top in portrait / Left in landscape) */}
-        <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
+        <div
+          data-testid="split-pane-1"
+          style={{ flexBasis: `${ratio}%`, flexGrow: 0, flexShrink: 0 }}
+          className="min-h-0 min-w-0 flex flex-col overflow-hidden"
+        >
           <div
             className={`px-2 ${
               isLandscape ? 'py-0.5' : 'py-1'
@@ -151,17 +198,49 @@ export const AppShell: React.FC = () => {
           </div>
         </div>
 
-        {/* Neon Split Divider */}
+        {/* Resizable Neon Split Divider (drag to resize, double-click to reset 50/50) */}
         <div
+          role="separator"
+          aria-label="Resize split screen"
+          aria-orientation={isHorizontal ? 'vertical' : 'horizontal'}
+          aria-valuenow={ratio}
+          aria-valuemin={20}
+          aria-valuemax={80}
+          data-testid="split-divider"
+          onPointerDown={handleDividerPointerDown}
+          onPointerMove={handleDividerPointerMove}
+          onPointerUp={handleDividerPointerUp}
+          onPointerCancel={handleDividerPointerUp}
+          onDoubleClick={() => updateSettings({ splitRatio: 50 })}
+          style={{ touchAction: 'none' }}
+          title="Drag border to resize split screen (double-click to reset 50/50)"
           className={`${
             isHorizontal
-              ? 'w-[2px] h-full bg-gradient-to-b'
-              : 'h-[2px] w-full bg-gradient-to-r'
-          } from-primary via-secondary to-primary shrink-0 opacity-80`}
-        />
+              ? 'w-[10px] h-full cursor-col-resize flex-col'
+              : 'h-[10px] w-full cursor-row-resize flex-row'
+          } flex items-center justify-center shrink-0 select-none bg-bg/60 hover:bg-primary/15 transition relative z-20`}
+        >
+          <div
+            className={`${
+              isHorizontal
+                ? 'w-[2px] h-full bg-gradient-to-b'
+                : 'h-[2px] w-full bg-gradient-to-r'
+            } from-primary via-secondary to-primary ${
+              draggingSplit ? 'opacity-100 shadow-neon-sm' : 'opacity-80'
+            }`}
+          />
+          <div
+            className={`absolute rounded-full bg-primary/90 border border-white/40 ${
+              isHorizontal ? 'w-[4px] h-8' : 'h-[4px] w-8'
+            }`}
+          />
+        </div>
 
         {/* Pane 2 (Bottom in portrait / Right in landscape) */}
-        <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
+        <div
+          data-testid="split-pane-2"
+          className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden"
+        >
           <div
             className={`px-2 ${
               isLandscape ? 'py-0.5' : 'py-1'

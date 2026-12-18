@@ -1,4 +1,4 @@
-import { ToolId, ToolMeta } from '../types/app';
+import { AppSettings, ToolId, ToolMeta } from '../types/app';
 
 export const TOOLS: ToolMeta[] = [
   {
@@ -145,6 +145,38 @@ export const TOOLS: ToolMeta[] = [
     category: 'compendium',
     icon: 'BookOpen',
   },
+  {
+    id: 'vault',
+    name: 'Photo & QR Vault',
+    shortName: 'Vault',
+    subtitle: 'Sheets, maps & saved QRs',
+    category: 'utility',
+    icon: 'Archive',
+  },
+  {
+    id: 'camera',
+    name: 'Camera & QR Scanner',
+    shortName: 'Camera',
+    subtitle: 'Snap photos & decode QRs',
+    category: 'utility',
+    icon: 'Camera',
+  },
+  {
+    id: 'qr-generator',
+    name: 'QR Generator',
+    shortName: 'QR Maker',
+    subtitle: 'Encode items & objects',
+    category: 'utility',
+    icon: 'QrCode',
+  },
+  {
+    id: 'custom-content',
+    name: 'Custom Content',
+    shortName: 'Custom',
+    subtitle: 'Homebrew items, foes & QRs',
+    category: 'utility',
+    icon: 'Boxes',
+  },
 ];
 
 export const TOOL_MAP: Record<ToolId, ToolMeta> = TOOLS.reduce(
@@ -156,6 +188,20 @@ export const TOOL_MAP: Record<ToolId, ToolMeta> = TOOLS.reduce(
 );
 
 export const DEFAULT_TOOL_ORDER: ToolId[] = TOOLS.map((t) => t.id);
+
+export function getOrderedToolIds(
+  settings: Pick<AppSettings, 'toolOrder' | 'sortToolsAlphabetically'>
+): ToolId[] {
+  const base = settings.toolOrder.filter((id) => Boolean(TOOL_MAP[id]));
+  if (settings.sortToolsAlphabetically) {
+    return [...base].sort((a, b) =>
+      TOOL_MAP[a].shortName.localeCompare(TOOL_MAP[b].shortName, undefined, {
+        sensitivity: 'base',
+      })
+    );
+  }
+  return base;
+}
 
 export const CONDITIONS_5E14: { name: string; summary: string }[] = [
   { name: 'Blinded', summary: 'Auto-fails sight checks. Attacks against have advantage; own attacks have disadvantage.' },

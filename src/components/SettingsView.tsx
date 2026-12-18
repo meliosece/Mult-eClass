@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowDown,
+  ArrowDownAZ,
   ArrowUp,
   CheckCircle2,
   Download,
   Eye,
   EyeOff,
+  GripVertical,
   Maximize2,
   MonitorSmartphone,
   Palette,
@@ -18,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../state/AppContext';
 import { THEMES } from '../themes/themes';
-import { TOOL_MAP } from '../state/toolRegistry';
+import { DEFAULT_TOOL_ORDER, TOOL_MAP, getOrderedToolIds } from '../state/toolRegistry';
 import { DockPosition, ToolId } from '../types/app';
 import { UI_SCALE_MAX, UI_SCALE_MIN } from '../services/displayMode';
 import { ToolIcon } from './ToolIcon';
@@ -49,18 +51,38 @@ export const SettingsView: React.FC = () => {
   const [manifest, setManifest] = useState<Record<string, unknown> | null>(null);
   const [importText, setImportText] = useState('');
   const [showImport, setShowImport] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
 
   useEffect(() => {
     setChecks(runRuntimeSecurityChecks());
     dataLoader.manifest().then((m) => setManifest(m));
   }, []);
 
+  const orderedToolList = getOrderedToolIds(settings);
+
   const moveTool = (index: number, delta: -1 | 1) => {
     const next = [...settings.toolOrder];
     const target = index + delta;
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
-    updateSettings({ toolOrder: next });
+    updateSettings({ toolOrder: next, sortToolsAlphabetically: false });
+  };
+
+  const reorderToolByDrop = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    const next = [...settings.toolOrder];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    updateSettings({ toolOrder: next, sortToolsAlphabetically: false });
+  };
+
+  const applyAlphabeticalOrderOnce = () => {
+    const sorted = [...settings.toolOrder].sort((a, b) =>
+      (TOOL_MAP[a]?.shortName ?? a).localeCompare(TOOL_MAP[b]?.shortName ?? b, undefined, {
+        sensitivity: 'base',
+      })
+    );
+    updateSettings({ toolOrder: sorted, sortToolsAlphabetically: false });
   };
 
   const toggleVisibility = (id: ToolId) => {
@@ -347,9 +369,9 @@ export const SettingsView: React.FC = () => {
         </div>
       </section>
 
-      {/* Tool Order, Visibility & Pinning */}
-      <section className="neon-card rounded-xl p-3 space-y-2">
-        <div className="flex items-center justify-between">
+      {/* Tool Order, Alphabetical Mode, Visibility & Pinning */}
+      <section className="neon-card rounded-xl p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="text-xs font-bold uppercase tracking-wider text-primary">
             Home Tools Order, Visibility &amp; Pins
           </div>
@@ -357,20 +379,80 @@ export const SettingsView: React.FC = () => {
             {settings.toolOrder.length - settings.hiddenTools.length} visible • {settings.pinnedTools.length} pinned
           </span>
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-bg/60 border border-border">
+          <label className="flex items-center gap-2 text-xs font-semibold text-text cursor-pointer">
+            <input
+              type="checkbox"
+              aria-label="Sort tools alphabetically"
+              checked={settings.sortToolsAlphabetically}
+              onChange={(e) => updateSettings({ sortToolsAlphabetically: e.target.checked })}
+              className="accent-[var(--primary)] w-4 h-4"
+            />
+            <ArrowDownAZ className="w-3.5 h-3.5 text-primary" />
+            Always Show Tools Alphabetically (A–Z)
+          </label>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={applyAlphabeticalOrderOnce}
+              className="px-2 py-1 rounded-lg neon-pill text-[10px] font-semibold hover:border-primary"
+              title="Reorder custom list A–Z so you can customize from alphabetical"
+            >
+              Sort List A–Z
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                updateSettings({
+                  toolOrder: [...DEFAULT_TOOL_ORDER],
+                  sortToolsAlphabetically: false,
+                })
+              }
+              className="px-2 py-1 rounded-lg neon-pill text-[10px] font-semibold hover:border-secondary"
+              title="Restore default tool order"
+            >
+              Default Order
+            </button>
+          </div>
+        </div>
+
+        {settings.sortToolsAlphabetically && (
+          <div className="text-[10px] text-muted px-1">
+            Alphabetical mode is ON. Turn it off (or drag/move a tool) to arrange your own custom order.
+          </div>
+        )}
+
         <div className="space-y-1 max-h-80 overflow-y-auto pr-1">
-          {settings.toolOrder.map((id, idx) => {
+          {orderedToolList.map((id, idx) => {
             const meta = TOOL_MAP[id];
             if (!meta) return null;
             const hidden = settings.hiddenTools.includes(id);
             const pinned = settings.pinnedTools.includes(id);
+            const customIdx = settings.toolOrder.indexOf(id);
             return (
               <div
                 key={id}
+                draggable={!settings.sortToolsAlphabetically}
+                onDragStart={() => setDragIndex(customIdx)}
+                onDragOver={(e) => {
+                  if (!settings.sortToolsAlphabetically) e.preventDefault();
+                }}
+                onDrop={() => {
+                  if (dragIndex !== null && !settings.sortToolsAlphabetically) {
+                    reorderToolByDrop(dragIndex, customIdx);
+                  }
+                  setDragIndex(null);
+                }}
+                onDragEnd={() => setDragIndex(null)}
                 className={`flex items-center justify-between px-2 py-1.5 rounded-lg border ${
                   hidden ? 'border-border/40 bg-bg/40 opacity-55' : 'border-border bg-bg/70'
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
+                  {!settings.sortToolsAlphabetically && (
+                    <GripVertical className="w-3.5 h-3.5 text-muted/60 shrink-0 cursor-grab" />
+                  )}
                   <ToolIcon name={meta.icon} className="w-3.5 h-3.5 text-primary shrink-0" />
                   <span className="text-xs font-medium truncate">{meta.name}</span>
                 </div>
@@ -390,18 +472,22 @@ export const SettingsView: React.FC = () => {
                     {hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
                   <button
-                    onClick={() => moveTool(idx, -1)}
-                    disabled={idx === 0}
+                    onClick={() => moveTool(customIdx, -1)}
+                    disabled={settings.sortToolsAlphabetically || idx === 0}
                     className="p-1 rounded text-muted hover:text-text disabled:opacity-30"
                     title="Move Up"
+                    aria-label={`Move ${meta.shortName} up`}
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    onClick={() => moveTool(idx, 1)}
-                    disabled={idx === settings.toolOrder.length - 1}
+                    onClick={() => moveTool(customIdx, 1)}
+                    disabled={
+                      settings.sortToolsAlphabetically || idx === orderedToolList.length - 1
+                    }
                     className="p-1 rounded text-muted hover:text-text disabled:opacity-30"
                     title="Move Down"
+                    aria-label={`Move ${meta.shortName} down`}
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>

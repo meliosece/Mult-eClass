@@ -214,9 +214,9 @@ describe('Landscape Mode, Display Settings, Back Button & Version Sync', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
     const gradle = fs.readFileSync(path.join(root, 'android', 'app', 'build.gradle'), 'utf8');
 
-    expect(APP_VERSION).toBe('1.2.0');
+    expect(APP_VERSION).toBe('1.1.3');
     expect(APP_VERSION_TAG).toBe(`v${APP_VERSION}`);
-    expect(APP_VERSION_CODE).toBe(10200);
+    expect(APP_VERSION_CODE).toBe(10103);
     expect(pkg.version).toBe(APP_VERSION);
     expect(gradle).toContain(`versionName "${APP_VERSION}"`);
     expect(gradle).toContain(`versionCode ${APP_VERSION_CODE}`);

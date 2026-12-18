@@ -4,16 +4,38 @@ All notable changes to **Mult-eClass** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+> **Versioning Policy**: Unless explicitly instructed otherwise by the developer, every new version increments **only the smallest digit `z`** in `x.y.z` (e.g., `1.1.3 → 1.1.4 → 1.1.5`) until the developer explicitly decides to move to `1.2.x` or a new major version.
+
 Version synchronization across `package.json`, `package-lock.json`, `android/app/build.gradle` (`versionName` & `versionCode`), `src/version.ts`, and release APK naming is managed via `scripts/version.mjs`:
 
 ```bash
-npm run version:bump -- patch   # or minor, major, or explicit x.y.z
+npm run version:bump            # defaults to patch (z increment: x.y.z -> x.y.(z+1))
+npm run version:bump -- minor   # only when explicitly requested by the developer
 npm run version:sync            # re-sync all manifests from package.json
 ```
 
 ---
 
-## [1.2.0] - 2026-12-17
+## [1.1.3] - 2026-12-18
+
+### Added
+- **Spells `.` Title-Only Search Flag & Positive/Negative Advanced Search**:
+  - Prefixing a spell search with `.` (e.g. `.fire`, or tapping the `.Title` button) matches **only spell titles**, while standard searches match both titles and descriptions.
+  - Added collapsible **Advanced Search** with tri-state **Positive (`+` Include) / Negative (`−` Exclude)** filter chips for **Components** (Verbal, Somatic, Material, Concentration, Ritual), **Casting Time**, **Range**, **Duration**, **Damage Type** (all 13 5e types), and **Saving Throw** (STR/DEX/CON/INT/WIS/CHA).
+- **Resizable Split Screen**: Click/touch and drag the glowing divider border (in both portrait vertical and landscape horizontal split-screen) to freely resize panes between `20%` and `80%` (double-click divider to reset to `50/50`).
+- **Settings Tool Ordering & Alphabetical Option**: Added an **"Always Show Tools Alphabetically (A–Z)"** toggle, one-tap **"Sort List A–Z"** and **"Default Order"** buttons, plus drag-and-drop & Up/Down reordering in Settings.
+- **Photo & QR Vault Tool (`Vault`)**: Offline IndexedDB-backed vault to capture/import and store photos (character sheets, maps, handouts) and saved QR codes, with a zoomable & rotatable viewer and one-tap QR tag import.
+- **Camera & Offline QR Scanner Tool (`Camera`)**: Dual-mode live camera + photo capture tool that saves photos directly to the Vault and scans QR codes offline (`jsQR`), parsing embedded tags (`[TYPE:...]`, `[NAME:...]`, `[DESC:...]`, etc.) to reconstruct typed objects and save them as Items, Creatures, Spells, Features, Abilities, or Notes (or save the QR into the Vault).
+- **Tagged QR Generator Tool (`QR Maker`)**: Select an object type (Item, Creature, Spell, Feature, Ability, Handout/Note), fill structured fields (Name, Rarity, Cost, CR, Level, Description, etc.) or load from Custom Content, and generate a scannable offline QR code (`qrcode`) with Full-Screen display, PNG export, Save to Vault, and embedded tag inspection.
+- **Custom Content Library Tool (`Custom`)**: Sub-selector hub for **Items**, **Creatures**, **Spells**, **Features**, **Abilities**, and **Handouts & Notes** — view, create, edit, delete, send any created object straight to the **QR Generator**, or send custom Creatures to Initiative.
+- **Android Camera Support**: Added `CAMERA` permission (optional hardware feature) to `AndroidManifest.xml` for live camera & QR scanning inside the Android APK.
+
+### Changed
+- Renamed previous release `1.2.0` to **`1.1.2`** and established the patch-only (`z` in `x.y.z`) automatic versioning policy in `CHANGELOG.md`, `AGENTS.md`, and `scripts/version.mjs`.
+
+---
+
+## [1.1.2] - 2026-12-17 *(renamed from 1.2.0)*
 
 ### Added
 - **Side-Bar UI Scale (`+` / `-`) Controls**: Added quick plus (`+`) and minus (`-`) UI scaling buttons directly above the Settings gear on the right side bar in landscape (and in the portrait top bar), scaling fonts (`70%–140%`) and layout spacing across all 18 tools including micro pixel-size text utilities.

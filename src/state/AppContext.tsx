@@ -5,17 +5,22 @@ import {
   AppSettings,
   Combatant,
   CountdownTimer,
+  CustomObject,
+  CustomObjectType,
   DiceMacro,
   DiceRollRecord,
   NoteEntry,
   PartyPreset,
   RealLifeAlarm,
   ToolId,
+  VaultCategory,
+  VaultItem,
 } from '../types/app';
 import { MonsterEntry } from '../types/dnd';
 import { THEMES, applyTheme } from '../themes/themes';
 import { DEFAULT_TOOL_ORDER } from './toolRegistry';
 import { loadState, saveState } from '../services/storage';
+import { deleteVaultMedia, saveVaultMedia } from '../services/vaultDb';
 import {
   cancelNativeNotification,
   initNotifications,
@@ -37,11 +42,13 @@ import {
 const DEFAULT_SETTINGS: AppSettings = {
   theme: 'purple-red',
   toolOrder: DEFAULT_TOOL_ORDER,
+  sortToolsAlphabetically: false,
   hiddenTools: [],
   pinnedTools: ['initiative', 'dice', 'timers', 'spells', 'notes'],
   dockPosition: 'bottom',
   gridColumns: 3,
   splitDirection: 'vertical',
+  splitRatio: 50,
   hapticsEnabled: true,
   soundAlertsEnabled: true,
   landscapeFullscreen: true,
@@ -184,6 +191,35 @@ interface AppContextValue {
   bookmarks: string[];
   toggleBookmark: (key: string) => void;
 
+  // Custom Content & QR Generator Draft
+  customObjects: CustomObject[];
+  saveCustomObject: (
+    obj: Omit<CustomObject, 'id' | 'createdAt' | 'updatedAt'> & { id?: string; createdAt?: number }
+  ) => CustomObject;
+  deleteCustomObject: (id: string) => void;
+  qrGeneratorDraft: Pick<CustomObject, 'type' | 'name' | 'description' | 'fields' | 'tags'> | null;
+  setQrGeneratorDraft: (
+    draft: Pick<CustomObject, 'type' | 'name' | 'description' | 'fields' | 'tags'> | null
+  ) => void;
+  sendObjectToQrGenerator: (
+    obj: Pick<CustomObject, 'type' | 'name' | 'description' | 'fields' | 'tags'>
+  ) => void;
+
+  // Photo & QR Vault
+  vaultItems: VaultItem[];
+  addVaultItem: (input: {
+    title: string;
+    category: VaultCategory;
+    dataUrl: string;
+    mimeType?: string;
+    notes?: string;
+    tags?: string[];
+    qrPayload?: string;
+    linkedObjectType?: CustomObjectType;
+  }) => Promise<VaultItem>;
+  updateVaultItem: (id: string, patch: Partial<Pick<VaultItem, 'title' | 'category' | 'notes' | 'tags'>>) => void;
+  deleteVaultItem: (id: string) => Promise<void>;
+
   // Alert Toast
   toast: ActiveAlertToast | null;
   dismissToast: () => void;
@@ -284,6 +320,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [diceHistory, setDiceHistory] = useState<DiceRollRecord[]>(() => loadState('dice_history', []));
   const [diceMacros, setDiceMacros] = useState<DiceMacro[]>(() => loadState('dice_macros', DEFAULT_MACROS));
   const [bookmarks, setBookmarks] = useState<string[]>(() => loadState('bookmarks', []));
+  const [customObjects, setCustomObjects] = useState<CustomObject[]>(() =>
+    loadState('custom_objects', [])
+  );
+  const [vaultItems, setVaultItems] = useState<VaultItem[]>(() => loadState('vault_items', []));
+  const [qrGeneratorDraft, setQrGeneratorDraft] = useState<
+    Pick<CustomObject, 'type' | 'name' | 'description' | 'fields' | 'tags'> | null
+  >(null);
   const [toast, setToast] = useState<ActiveAlertToast | null>(null);
 
   const settingsRef = useRef(settings);
@@ -329,6 +372,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => { saveState('dice_history', diceHistory.slice(0, 60)); }, [diceHistory]);
   useEffect(() => { saveState('dice_macros', diceMacros); }, [diceMacros]);
   useEffect(() => { saveState('bookmarks', bookmarks); }, [bookmarks]);
+  useEffect(() => { saveState('custom_objects', customObjects); }, [customObjects]);
+  useEffect(() => { saveState('vault_items', vaultItems); }, [vaultItems]);
 
   // Global persistent tick loop for BOTH Countdown Timers AND Real-Life Alarms
   useEffect(() => {
@@ -997,6 +1042,120 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setBookmarks((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
   }, []);
 
+  // Custom Content actions
+  const saveCustomObject = useCallback(
+    (
+      obj: Omit<CustomObject, 'id' | 'createdAt' | 'updatedAt'> & {
+        id?: string;
+        createdAt?: number;
+      }
+    ): CustomObject => {
+      const now = Date.now();
+      const cleanFields: Record<string, string> = {};
+      if (obj.fields && typeof obj.fields === 'object') {
+        for (const [k, v] of Object.entries(obj.fields)) {
+          const cleanKey = sanitizeShortLabel(k, 32);
+          const cleanVal = sanitizeShortLabel(String(v ?? ''), 200);
+          if (cleanKey && cleanVal) {
+            cleanFields[cleanKey] = cleanVal;
+          }
+        }
+      }
+      const clean: CustomObject = {
+        id: obj.id || makeId('obj'),
+        type: obj.type,
+        name: sanitizeShortLabel(obj.name, 100) || `Custom ${obj.type}`,
+        description: sanitizeText(obj.description || '', 8000),
+        fields: cleanFields,
+        tags: (obj.tags ?? []).map((t) => sanitizeShortLabel(t, 24)).filter(Boolean).slice(0, 8),
+        createdAt: obj.createdAt ?? now,
+        updatedAt: now,
+        source: obj.source ?? 'created',
+      };
+      setCustomObjects((prev) => {
+        const exists = prev.some((o) => o.id === clean.id);
+        return exists ? prev.map((o) => (o.id === clean.id ? clean : o)) : [clean, ...prev];
+      });
+      return clean;
+    },
+    []
+  );
+
+  const deleteCustomObject = useCallback((id: string) => {
+    setCustomObjects((prev) => prev.filter((o) => o.id !== id));
+  }, []);
+
+  const sendObjectToQrGenerator = useCallback(
+    (obj: Pick<CustomObject, 'type' | 'name' | 'description' | 'fields' | 'tags'>) => {
+      setQrGeneratorDraft({
+        type: obj.type,
+        name: obj.name,
+        description: obj.description,
+        fields: { ...obj.fields },
+        tags: [...(obj.tags ?? [])],
+      });
+      openTool('qr-generator', 1);
+    },
+    [openTool]
+  );
+
+  // Vault actions
+  const addVaultItem = useCallback(
+    async (input: {
+      title: string;
+      category: VaultCategory;
+      dataUrl: string;
+      mimeType?: string;
+      notes?: string;
+      tags?: string[];
+      qrPayload?: string;
+      linkedObjectType?: CustomObjectType;
+    }): Promise<VaultItem> => {
+      const id = makeId('vlt');
+      await saveVaultMedia(id, input.dataUrl);
+      const item: VaultItem = {
+        id,
+        title: sanitizeShortLabel(input.title, 100) || 'Saved Capture',
+        category: input.category,
+        notes: sanitizeText(input.notes || '', 2000),
+        tags: (input.tags ?? []).map((t) => sanitizeShortLabel(t, 24)).filter(Boolean).slice(0, 8),
+        mimeType: input.mimeType || 'image/jpeg',
+        createdAt: Date.now(),
+        qrPayload: input.qrPayload ? sanitizeText(input.qrPayload, 4000) : undefined,
+        linkedObjectType: input.linkedObjectType,
+      };
+      setVaultItems((prev) => [item, ...prev]);
+      return item;
+    },
+    []
+  );
+
+  const updateVaultItem = useCallback(
+    (id: string, patch: Partial<Pick<VaultItem, 'title' | 'category' | 'notes' | 'tags'>>) => {
+      setVaultItems((prev) =>
+        prev.map((item) => {
+          if (item.id !== id) return item;
+          return {
+            ...item,
+            title: patch.title !== undefined ? sanitizeShortLabel(patch.title, 100) || item.title : item.title,
+            category: patch.category ?? item.category,
+            notes: patch.notes !== undefined ? sanitizeText(patch.notes, 2000) : item.notes,
+            tags:
+              patch.tags !== undefined
+                ? patch.tags.map((t) => sanitizeShortLabel(t, 24)).filter(Boolean).slice(0, 8)
+                : item.tags,
+          };
+        })
+      );
+    },
+    []
+  );
+
+  const deleteVaultItem = useCallback(async (id: string): Promise<void> => {
+    setVaultItems((prev) => prev.filter((v) => v.id !== id));
+    await deleteVaultMedia(id);
+  }, []);
+
   const runningTimersCount = timers.filter((t) => t.running).length;
   const activeAlarmsCount = alarms.filter((a) => a.enabled).length;
 
@@ -1063,6 +1222,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteDiceMacro,
         bookmarks,
         toggleBookmark,
+        customObjects,
+        saveCustomObject,
+        deleteCustomObject,
+        qrGeneratorDraft,
+        setQrGeneratorDraft,
+        sendObjectToQrGenerator,
+        vaultItems,
+        addVaultItem,
+        updateVaultItem,
+        deleteVaultItem,
         toast,
         dismissToast,
         showToast,

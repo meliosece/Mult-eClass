@@ -1,8 +1,14 @@
 /**
  * Single-source-of-truth version manager for Mult-eClass.
  *
+ * Versioning Policy:
+ *   Unless explicitly instructed otherwise by the developer, ONLY increment the
+ *   smallest digit `z` in `x.y.z` (patch bump: e.g. 1.1.3 -> 1.1.4 -> 1.1.5)
+ *   until the developer decides to move to 1.2.x or a new major version.
+ *
  * Usage:
  *   node scripts/version.mjs sync
+ *   node scripts/version.mjs bump                (defaults to patch / z increment)
  *   node scripts/version.mjs bump <patch|minor|major|x.y.z>
  *
  * Keeps package.json, package-lock.json, android/app/build.gradle,
@@ -86,11 +92,8 @@ const currentPkg = JSON.parse(fs.readFileSync(PKG_PATH, 'utf8'));
 if (cmd === 'sync') {
   syncVersion(currentPkg.version);
 } else if (cmd === 'bump') {
-  if (!arg) {
-    console.error('Usage: node scripts/version.mjs bump <patch|minor|major|x.y.z>');
-    process.exit(1);
-  }
-  const next = bumpSemver(currentPkg.version, arg);
+  const target = arg || 'patch';
+  const next = bumpSemver(currentPkg.version, target);
   syncVersion(next);
 } else {
   console.error(`Unknown command "${cmd}". Use "sync" or "bump".`);

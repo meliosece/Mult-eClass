@@ -18,6 +18,10 @@ import { GeneratorsTool } from './GeneratorsTool';
 import { NotesTool } from './NotesTool';
 import { MulticlassTool } from './MulticlassTool';
 import { RulesTool } from './RulesTool';
+import { VaultTool } from './VaultTool';
+import { CameraTool } from './CameraTool';
+import { QrGeneratorTool } from './QrGeneratorTool';
+import { CustomContentTool } from './CustomContentTool';
 
 export const ToolRenderer: React.FC<{ toolId: ToolId; compact?: boolean }> = ({
   toolId,
@@ -60,6 +64,14 @@ export const ToolRenderer: React.FC<{ toolId: ToolId; compact?: boolean }> = ({
       return <MulticlassTool />;
     case 'rules':
       return <RulesTool />;
+    case 'vault':
+      return <VaultTool />;
+    case 'camera':
+      return <CameraTool />;
+    case 'qr-generator':
+      return <QrGeneratorTool />;
+    case 'custom-content':
+      return <CustomContentTool />;
     default:
       return null;
   }

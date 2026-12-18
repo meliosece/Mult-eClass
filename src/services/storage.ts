@@ -58,6 +58,8 @@ export function importAllLocalData(jsonString: string): { ok: boolean; count: nu
     'dice_macros',
     'bookmarks',
     'shop_cart',
+    'custom_objects',
+    'vault_items',
   ]);
   let count = 0;
   for (const [k, v] of Object.entries(payload.data)) {

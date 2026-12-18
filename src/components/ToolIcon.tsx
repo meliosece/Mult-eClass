@@ -1,14 +1,18 @@
 import React from 'react';
 import {
+  Archive,
   Award,
   Axe,
   BellRing,
   BookOpen,
   BookUser,
+  Boxes,
+  Camera,
   Dices,
   FileText,
   Gem,
   Layers,
+  QrCode,
   Shield,
   ShieldAlert,
   Skull,
@@ -21,6 +25,7 @@ import {
 } from 'lucide-react';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Archive,
   Swords,
   Dices,
   Timer,
@@ -30,6 +35,8 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Users,
   Award,
   BookUser,
+  Boxes,
+  Camera,
   Skull,
   Store,
   Gem,
@@ -39,6 +46,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   FileText,
   Layers,
   BookOpen,
+  QrCode,
 };
 
 export const ToolIcon: React.FC<{ name: string; className?: string }> = ({

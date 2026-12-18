@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Bell, Columns2, Pin, Search, Settings, Swords, Timer, X } from 'lucide-react';
 import { useApp } from '../state/AppContext';
-import { TOOL_MAP } from '../state/toolRegistry';
+import { TOOL_MAP, getOrderedToolIds } from '../state/toolRegistry';
 import { ToolIcon } from './ToolIcon';
 import { ToolId } from '../types/app';
 import { APP_VERSION_TAG } from '../version';
@@ -28,7 +28,7 @@ export const HomeGrid: React.FC = () => {
 
   const visibleTools = useMemo(() => {
     const q = homeSearchQuery.trim().toLowerCase();
-    return settings.toolOrder
+    return getOrderedToolIds(settings)
       .filter((id) => !settings.hiddenTools.includes(id))
       .map((id) => TOOL_MAP[id])
       .filter(Boolean)
@@ -40,7 +40,7 @@ export const HomeGrid: React.FC = () => {
           t.subtitle.toLowerCase().includes(q) ||
           t.category.toLowerCase().includes(q)
       );
-  }, [settings.toolOrder, settings.hiddenTools, homeSearchQuery]);
+  }, [settings, homeSearchQuery]);
 
   const activeTimers = timers.filter((t) => t.running);
   const nextAlarm = alarms.find((a) => a.enabled);
